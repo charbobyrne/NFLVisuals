@@ -1,82 +1,137 @@
-import type { Conference, Division, Game, PlayoffSeed, Record, Team, TeamStanding } from '../types'
-
-export const GAMES_PER_SEASON = 17
-
-export function winPct({ wins, losses, ties }: Record): number {
-  const games = wins + losses + ties
-  return games === 0 ? 0 : (wins + ties * 0.5) / games
-}
-
-export function buildStandings(teams: Team[], records: Map<string, Record>): TeamStanding[] {
-  return teams.map((team) => {
-    const record = records.get(team.id) ?? { wins: 0, losses: 0, ties: 0 }
-    return { team, record, winPct: winPct(record) }
-  })
-}
-
-// TODO: replace with real NFL tiebreakers (head-to-head, division record,
-// common games, conference record, strength of victory, ...).
-function compare(a: TeamStanding, b: TeamStanding): number {
-  return b.winPct - a.winPct || b.record.wins - a.record.wins || a.team.id.localeCompare(b.team.id)
-}
-
-export function sortStandings(standings: TeamStanding[]): TeamStanding[] {
-  return [...standings].sort(compare)
-}
-
-export function divisionStandings(
-  standings: TeamStanding[],
-  conference: Conference,
-  division: Division,
-): TeamStanding[] {
-  return sortStandings(
-    standings.filter((s) => s.team.conference === conference && s.team.division === division),
-  )
-}
-
-/** 4 division winners (seeds 1-4) + 3 wild cards (seeds 5-7). */
-export function playoffSeeds(standings: TeamStanding[], conference: Conference): PlayoffSeed[] {
-  const confTeams = standings.filter((s) => s.team.conference === conference)
-  const divisions: Division[] = ['East', 'North', 'South', 'West']
-
-  const winners = sortStandings(divisions.map((d) => divisionStandings(confTeams, conference, d)[0]))
-  const winnerIds = new Set(winners.map((w) => w.team.id))
-  const wildCards = sortStandings(confTeams.filter((s) => !winnerIds.has(s.team.id))).slice(0, 3)
-
-  return [
-    ...winners.map((standing, i) => ({ seed: i + 1, standing, divisionWinner: true })),
-    ...wildCards.map((standing, i) => ({ seed: i + 5, standing, divisionWinner: false })),
-  ]
-}
+import { DIVISIONS } from '../data/teams'
+import type { Conference, Division, Game, GamePicks, PlayoffSeed, Team, TeamStanding, WLT } from '../types'
 
 export const isFinal = (g: Game) => g.homeScore !== null && g.awayScore !== null
 
-/** Regular-season W-L-T for every team from completed games. */
-export function recordsFromGames(games: Game[]): Map<string, Record> {
-  const records = new Map<string, Record>()
-  const get = (id: string) => {
-    let r = records.get(id)
-    if (!r) records.set(id, (r = { wins: 0, losses: 0, ties: 0 }))
-    return r
-  }
-  for (const g of games) {
-    if (g.gameType !== 'REG' || !isFinal(g)) continue
-    const home = get(g.home)
-    const away = get(g.away)
-    if (g.homeScore! > g.awayScore!) { home.wins++; away.losses++ }
-    else if (g.homeScore! < g.awayScore!) { away.wins++; home.losses++ }
-    else { home.ties++; away.ties++ }
-  }
-  return records
+const emptyWLT = (): WLT => ({ wins: 0, losses: 0, ties: 0 })
+
+export function pct({ wins, losses, ties }: WLT): number {
+  const n = wins + losses + ties
+  return n === 0 ? 0 : (wins + ties / 2) / n
 }
+
+export const formatWLT = (r: WLT) => `${r.wins}-${r.losses}${r.ties ? `-${r.ties}` : ''}`
+export const formatPct = (p: number) => p.toFixed(3).replace(/^0/, '')
+
+/** Fill unplayed games with the user's picks (as 1-0 / 0-1 / 0-0 results). */
+export function applyPicks(games: Game[], picks: GamePicks): Game[] {
+  return games.map((g) => {
+    const p = picks[g.id]
+    if (!p || isFinal(g)) return g
+    return { ...g, homeScore: p === 'home' ? 1 : 0, awayScore: p === 'away' ? 1 : 0, picked: true }
+  })
+}
+
+export interface Standings {
+  list: TeamStanding[]
+  byId: Map<string, TeamStanding>
+  /** Head-to-head record, keyed `${team}|${opponent}`. */
+  h2h: Map<string, WLT>
+}
+
+function addResult(r: WLT, ours: number, theirs: number) {
+  if (ours > theirs) r.wins++
+  else if (ours < theirs) r.losses++
+  else r.ties++
+}
+
+export function computeStandings(teams: Team[], games: Game[]): Standings {
+  const byId = new Map<string, TeamStanding>()
+  for (const team of teams) {
+    byId.set(team.id, { team, record: emptyWLT(), divRecord: emptyWLT(), confRecord: emptyWLT(), winPct: 0, remaining: 0 })
+  }
+  const h2h = new Map<string, WLT>()
+
+  for (const g of games) {
+    if (g.gameType !== 'REG') continue
+    const home = byId.get(g.home)
+    const away = byId.get(g.away)
+    if (!home || !away) continue
+    if (!isFinal(g)) {
+      home.remaining++
+      away.remaining++
+      continue
+    }
+    const sameConf = home.team.conference === away.team.conference
+    const sameDiv = sameConf && home.team.division === away.team.division
+    const sides: [TeamStanding, TeamStanding, number, number][] = [
+      [home, away, g.homeScore!, g.awayScore!],
+      [away, home, g.awayScore!, g.homeScore!],
+    ]
+    for (const [me, opp, ours, theirs] of sides) {
+      addResult(me.record, ours, theirs)
+      if (sameConf) addResult(me.confRecord, ours, theirs)
+      if (sameDiv) addResult(me.divRecord, ours, theirs)
+      const key = `${me.team.id}|${opp.team.id}`
+      if (!h2h.has(key)) h2h.set(key, emptyWLT())
+      addResult(h2h.get(key)!, ours, theirs)
+    }
+  }
+  for (const s of byId.values()) s.winPct = pct(s.record)
+  return { list: [...byId.values()], byId, h2h }
+}
+
+/**
+ * Simplified NFL tiebreakers (pairwise): win% → head-to-head → division win%
+ * (same division only) → conference win% → alphabetical.
+ * TODO: common games, strength of victory/schedule, multi-team rules.
+ */
+export function compareTeams(a: TeamStanding, b: TeamStanding, s: Standings): number {
+  if (a.winPct !== b.winPct) return b.winPct - a.winPct
+  const h = s.h2h.get(`${a.team.id}|${b.team.id}`)
+  if (h && pct(h) !== 0.5) return pct(h) > 0.5 ? -1 : 1
+  if (a.team.conference === b.team.conference && a.team.division === b.team.division) {
+    const d = pct(b.divRecord) - pct(a.divRecord)
+    if (d) return d
+  }
+  const c = pct(b.confRecord) - pct(a.confRecord)
+  if (c) return c
+  return a.team.id.localeCompare(b.team.id)
+}
+
+export const sortStandings = (list: TeamStanding[], s: Standings) => [...list].sort((a, b) => compareTeams(a, b, s))
+
+export function divisionStandings(s: Standings, conference: Conference, division: Division): TeamStanding[] {
+  return sortStandings(
+    s.list.filter((t) => t.team.conference === conference && t.team.division === division),
+    s,
+  )
+}
+
+/** Full conference order: 4 division winners (seeds 1-4), then everyone else (5-16). */
+export function conferenceRanking(s: Standings, conference: Conference): PlayoffSeed[] {
+  const winners = sortStandings(DIVISIONS.map((d) => divisionStandings(s, conference, d)[0]), s)
+  const winnerIds = new Set(winners.map((w) => w.team.id))
+  const rest = sortStandings(
+    s.list.filter((t) => t.team.conference === conference && !winnerIds.has(t.team.id)),
+    s,
+  )
+  return [
+    ...winners.map((standing, i) => ({ seed: i + 1, standing, divisionWinner: true })),
+    ...rest.map((standing, i) => ({ seed: i + 5, standing, divisionWinner: false })),
+  ]
+}
+
+/** 7 playoff seeds per conference. */
+export const playoffSeeds = (s: Standings, conference: Conference) => conferenceRanking(s, conference).slice(0, 7)
+
+const regWeeks = (games: Game[]) =>
+  [...new Set(games.filter((g) => g.gameType === 'REG').map((g) => g.week))].sort((a, b) => a - b)
 
 /** Highest regular-season week where every game is final. */
 export function lastCompletedWeek(games: Game[]): number {
   let last = 0
-  const weeks = [...new Set(games.filter((g) => g.gameType === 'REG').map((g) => g.week))].sort((a, b) => a - b)
-  for (const w of weeks) {
+  for (const w of regWeeks(games)) {
     if (games.filter((g) => g.gameType === 'REG' && g.week === w).every(isFinal)) last = w
     else break
   }
   return last
 }
+
+/** First regular-season week with an unplayed game (or the final week if all are done). */
+export function currentWeek(games: Game[]): number {
+  const weeks = regWeeks(games)
+  return weeks.find((w) => games.some((g) => g.gameType === 'REG' && g.week === w && !isFinal(g))) ?? weeks.at(-1) ?? 1
+}
+
+export const regularSeasonWeeks = regWeeks

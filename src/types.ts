@@ -1,16 +1,21 @@
 export type Conference = 'AFC' | 'NFC'
 export type Division = 'East' | 'North' | 'South' | 'West'
 
+/** From nflverse teams_colors_logos.csv (see scripts/update-data.mjs). */
 export interface Team {
-  id: string // abbreviation, e.g. "KC"
-  city: string
-  name: string
+  id: string // nflverse abbreviation, e.g. "KC", "LA"
+  fullName: string // "Kansas City Chiefs"
+  name: string // "Chiefs"
   conference: Conference
   division: Division
-  color: string // primary brand-ish color for visuals
+  color: string
+  color2: string
+  logo: string
+  wordmark: string
 }
 
-export interface Record {
+/** Win-loss-tie record. */
+export interface WLT {
   wins: number
   losses: number
   ties: number
@@ -18,8 +23,11 @@ export interface Record {
 
 export interface TeamStanding {
   team: Team
-  record: Record
+  record: WLT
+  divRecord: WLT // games vs own division
+  confRecord: WLT // games vs own conference
   winPct: number
+  remaining: number // regular-season games left (after picks)
 }
 
 export interface PlayoffSeed {
@@ -42,7 +50,11 @@ export interface Game {
   homeScore: number | null
   overtime: boolean
   divGame: boolean
+  picked?: boolean // result comes from a user pick, not a real score
 }
+
+export type GamePick = 'home' | 'away' | 'tie'
+export type GamePicks = Record<string, GamePick> // game id -> pick
 
 export interface SeasonData {
   season: number

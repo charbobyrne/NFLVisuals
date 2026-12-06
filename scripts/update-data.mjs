@@ -1,10 +1,12 @@
-// Pulls the current NFL season's schedule + scores from nflverse and writes
-// src/data/generated/season.json, stamped with when it was fetched.
+// Pulls the current NFL season's schedule + scores and team info (names,
+// colors, logos) from nflverse and writes src/data/generated/season.json and
+// src/data/generated/teams.json, stamped with when it was fetched.
 //
 //   npm run update-data
 //
-// Source: https://github.com/nflverse/nfldata (data/games.csv, 1999-present,
-// updated live during game days). If the network is down, the existing JSON
+// Sources: https://github.com/nflverse/nfldata (data/games.csv, 1999-present,
+// updated live during game days) and https://github.com/nflverse/nflverse-pbp
+// (teams_colors_logos.csv). If the network is down, the existing JSON
 // is left in place so the site still runs.
 
 import { mkdir, writeFile } from 'node:fs/promises'
@@ -13,7 +15,10 @@ import { fileURLToPath } from 'node:url'
 
 const CSV_URL = 'https://github.com/nflverse/nfldata/raw/master/data/games.csv'
 const COMMITS_URL = 'https://api.github.com/repos/nflverse/nfldata/commits?path=data/games.csv&per_page=1'
-const OUT = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'generated', 'season.json')
+const TEAMS_URL = 'https://github.com/nflverse/nflverse-pbp/raw/master/teams_colors_logos.csv'
+const GEN_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'generated')
+const OUT = join(GEN_DIR, 'season.json')
+const TEAMS_OUT = join(GEN_DIR, 'teams.json')
 
 /** Minimal RFC 4180 CSV parser (handles quoted fields). */
 function parseCsv(text) {
@@ -83,10 +88,31 @@ async function main() {
     games,
   }
 
-  await mkdir(dirname(OUT), { recursive: true })
+  // Team info: keep only current franchises (the CSV also has OAK, SD, STL, LAR).
+  console.log(`[update-data] fetching ${TEAMS_URL}`)
+  const teamsRes = await fetch(TEAMS_URL)
+  if (!teamsRes.ok) throw new Error(`teams HTTP ${teamsRes.status}`)
+  const active = new Set(games.flatMap((g) => [g.home, g.away]))
+  const teams = parseCsv(await teamsRes.text())
+    .filter((t) => active.has(t.team_abbr))
+    .map((t) => ({
+      id: t.team_abbr,
+      fullName: t.team_name,
+      name: t.team_nick,
+      conference: t.team_conf,
+      division: t.team_division.split(' ')[1], // "AFC East" -> "East"
+      color: t.team_color,
+      color2: t.team_color2,
+      logo: t.team_logo_espn,
+      wordmark: t.team_wordmark,
+    }))
+  if (teams.length !== 32) throw new Error(`expected 32 teams, got ${teams.length}`)
+
+  await mkdir(GEN_DIR, { recursive: true })
+  await writeFile(TEAMS_OUT, JSON.stringify(teams, null, 2) + '\n')
   await writeFile(OUT, JSON.stringify(data, null, 2) + '\n')
   const final = games.filter((g) => g.homeScore !== null).length
-  console.log(`[update-data] ${season} season: ${games.length} games (${final} final) -> ${OUT}`)
+  console.log(`[update-data] ${season} season: ${games.length} games (${final} final), ${teams.length} teams -> ${GEN_DIR}`)
 }
 
 main().catch((err) => {
