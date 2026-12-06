@@ -1,30 +1,97 @@
-// Pulls the current NFL season's schedule + scores and team info (names,
-// colors, logos) from nflverse into src/data/generated/, stamped with when it
-// was fetched. Runs before `npm run dev` / `npm run build`; also:
+// Pulls everything the site needs into src/data/generated/:
 //
-//   npm run update-data
+//   season.json     current schedule, scores and betting lines   (nflverse games.csv)
+//   teams.json      names, colors, logos                         (nflverse teams_colors_logos.csv)
+//   history.json    last 5 seasons per team + head-to-head games (nflverse games.csv)
+//   teamstats.json  offense/defense averages + ranks, this & last season (nflverse stats_team_week)
+//   injuries.json   latest injury report per team                (nflverse injuries + player stats)
+//   fantasy.json    top fantasy players, projections, outlooks, news (ESPN fantasy + nflverse)
 //
-// The site's "Update data" button does the same fetch in the browser.
-// If the network is down, the existing JSON is left in place.
+// Runs before `npm run dev` / `npm run build`, from the site's "Update data"
+// button while developing, or by hand:  npm run update-data
+// Each dataset is built independently; if one source fails, its old file stays.
 
 import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { fetchSeason, fetchTeams } from '../src/lib/nflverse.ts'
+import { fetchAllGameRows, fetchSeason, fetchTeams, fetchText, NFLVERSE_RELEASES, parseCsv } from '../src/lib/nflverse.ts'
+import type { Game } from '../src/types.ts'
+import { buildFantasy } from './build/fantasy.ts'
+import { buildHistory } from './build/history.ts'
+import { buildInjuries, keyPlayers } from './build/injuries.ts'
+import { buildTeamStats } from './build/teamStats.ts'
 
 const GEN_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'generated')
+const write = (file: string, data: unknown) => writeFile(join(GEN_DIR, file), JSON.stringify(data) + '\n')
+const log = (msg: string) => console.log(`[update-data] ${msg}`)
+
+async function step(name: string, fn: () => Promise<void>) {
+  try {
+    await fn()
+  } catch (err) {
+    console.warn(`[update-data] ${name} failed (${(err as Error).message}); keeping existing file`)
+  }
+}
+
+const release = async (path: string) => parseCsv(await fetchText(`${NFLVERSE_RELEASES}/${path}`))
+
+/** First regular-season week with an unplayed game. */
+function currentWeek(games: Game[]) {
+  const open = games.filter((g) => g.gameType === 'REG' && g.homeScore === null).map((g) => g.week)
+  return open.length ? Math.min(...open) : Math.max(...games.map((g) => g.week))
+}
 
 async function main() {
-  console.log('[update-data] fetching nflverse games + teams')
-  const season = await fetchSeason()
-  const teams = await fetchTeams(new Set(season.games.flatMap((g) => [g.home, g.away])))
-  if (teams.length !== 32) throw new Error(`expected 32 teams, got ${teams.length}`)
-
   await mkdir(GEN_DIR, { recursive: true })
-  await writeFile(join(GEN_DIR, 'teams.json'), JSON.stringify(teams, null, 2) + '\n')
+  log('fetching nflverse games')
+  const gameRows = await fetchAllGameRows()
+  const season = await fetchSeason(gameRows)
+  const year = season.season
+  const week = currentWeek(season.games)
+
+  await step('teams', async () => {
+    const teams = await fetchTeams(new Set(season.games.flatMap((g) => [g.home, g.away])))
+    if (teams.length !== 32) throw new Error(`expected 32 teams, got ${teams.length}`)
+    await writeFile(join(GEN_DIR, 'teams.json'), JSON.stringify(teams, null, 2) + '\n')
+  })
   await writeFile(join(GEN_DIR, 'season.json'), JSON.stringify(season, null, 2) + '\n')
-  const final = season.games.filter((g) => g.homeScore !== null).length
-  console.log(`[update-data] ${season.season} season: ${season.games.length} games (${final} final), ${teams.length} teams`)
+  log(`${year} season, week ${week}: ${season.games.length} games`)
+
+  await step('history', async () => {
+    const h = buildHistory(gameRows, year)
+    await write('history.json', h)
+    log(`history ${h.seasons[0]}-${h.seasons.at(-1)}: ${h.games.length} games`)
+  })
+
+  log('fetching nflverse team + player stats')
+  const [teamWeekCur, teamWeekLast, playerWeekCur, playerWeekLast, injuryRows] = await Promise.all([
+    release(`stats_team/stats_team_week_${year}.csv`),
+    release(`stats_team/stats_team_week_${year - 1}.csv`),
+    release(`stats_player/stats_player_week_${year}.csv`),
+    release(`stats_player/stats_player_week_${year - 1}.csv`),
+    release(`injuries/injuries_${year}.csv`),
+  ])
+
+  await step('teamstats', async () => {
+    await write('teamstats.json', {
+      current: { season: year, teams: buildTeamStats(teamWeekCur, gameRows, year) },
+      last: { season: year - 1, teams: buildTeamStats(teamWeekLast, gameRows, year - 1) },
+    })
+    log('team stats written')
+  })
+
+  await step('injuries', async () => {
+    const inj = buildInjuries(injuryRows, keyPlayers(playerWeekCur, year), year, week)
+    await write('injuries.json', inj)
+    log(`injuries: week ${inj.week} report`)
+  })
+
+  await step('fantasy', async () => {
+    log('fetching ESPN fantasy players + news')
+    const f = await buildFantasy(year, week, playerWeekCur, playerWeekLast)
+    await write('fantasy.json', f)
+    log(`fantasy: ${f.players.length} players, ${f.news.length} headlines`)
+  })
 }
 
 main().catch((err) => {

@@ -65,6 +65,9 @@ export function gamesFromCsv(rows: Record<string, string>[]): { season: number; 
       overtime: g.overtime === '1',
       divGame: g.div_game === '1',
       spread: num(g.spread_line), // positive = home team favored
+      homeMoneyline: num(g.home_moneyline),
+      awayMoneyline: num(g.away_moneyline),
+      total: num(g.total_line),
     }))
   return { season, games }
 }
@@ -97,16 +100,23 @@ async function sourceUpdatedAt(): Promise<string | null> {
   }
 }
 
-async function fetchText(url: string): Promise<string> {
+export const NFLVERSE_RELEASES = 'https://github.com/nflverse/nflverse-data/releases/download'
+
+export async function fetchText(url: string): Promise<string> {
   const res = await fetch(url, { cache: 'no-store' })
   if (!res.ok) throw new Error(`${url}: HTTP ${res.status}`)
   return res.text()
 }
 
+/** All rows of nflverse games.csv (every season since 1999). */
+export async function fetchAllGameRows(): Promise<Record<string, string>[]> {
+  return parseCsv(await fetchText(GAMES_CSV_URL))
+}
+
 /** Download the current season's schedule + scores. */
-export async function fetchSeason(): Promise<SeasonData> {
-  const [csv, updated] = await Promise.all([fetchText(GAMES_CSV_URL), sourceUpdatedAt()])
-  const { season, games } = gamesFromCsv(parseCsv(csv))
+export async function fetchSeason(rows?: Record<string, string>[]): Promise<SeasonData> {
+  const [allRows, updated] = await Promise.all([rows ?? fetchAllGameRows(), sourceUpdatedAt()])
+  const { season, games } = gamesFromCsv(allRows)
   return { season, fetchedAt: new Date().toISOString(), sourceUpdatedAt: updated, source: SOURCE, games }
 }
 

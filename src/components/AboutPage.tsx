@@ -10,6 +10,16 @@ const SOURCES = [
     href: 'https://github.com/nflverse/nfldata',
   },
   {
+    label: 'Team & player stats, injury reports',
+    name: 'nflverse/nflverse-data (stats_team, stats_player, injuries)',
+    href: 'https://github.com/nflverse/nflverse-data/releases',
+  },
+  {
+    label: 'Fantasy projections, analyst outlooks & headlines',
+    name: 'ESPN Fantasy / ESPN.com (public feeds)',
+    href: 'https://fantasy.espn.com/football/',
+  },
+  {
     label: 'Project source code',
     name: 'charbobyrne/NFLVisuals',
     href: 'https://github.com/charbobyrne/NFLVisuals',

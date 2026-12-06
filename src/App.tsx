@@ -4,7 +4,9 @@ import { BracketView } from './components/BracketView'
 import { ClinchingView } from './components/ClinchingView'
 import { ConferenceStandings } from './components/ConferenceStandings'
 import { DataStatus } from './components/DataStatus'
+import { FantasyView } from './components/FantasyView'
 import { GamePicker } from './components/GamePicker'
+import { PickemView } from './components/PickemView'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
 import { TeamPanel } from './components/TeamPanel'
 import { TodayPanel } from './components/TodayPanel'
@@ -46,6 +48,8 @@ const TABS = [
   { id: 'standings', label: 'Standings & Picks' },
   { id: 'clinching', label: 'Clinching' },
   { id: 'bracket', label: 'Bracket' },
+  { id: 'fantasy', label: 'Fantasy' },
+  { id: 'pickem', label: 'Pick’em' },
 ] as const
 type TabId = (typeof TABS)[number]['id'] | 'about'
 
@@ -84,6 +88,7 @@ function App() {
   // Real results + user picks drive everything below.
   const games = useMemo(() => applyPicks(season.games, picks), [season, picks])
   const standings = useMemo(() => computeStandings(TEAMS, games), [games])
+  const realStandings = useMemo(() => computeStandings(TEAMS, season.games), [season])
   const ratings = useMemo(() => teamRatings(games), [games])
   const clinchWeek = currentWeek(games)
   const clinch = useMemo(() => computeClinching(standings, games, clinchWeek), [standings, games, clinchWeek])
@@ -118,6 +123,17 @@ function App() {
   const isCustom = !!(customSeeds.AFC || customSeeds.NFC)
 
   const updateData = async () => {
+    // Dev server: rebuild every dataset (scores, stats, injuries, fantasy); Vite reloads the page.
+    try {
+      const res = await fetch('/__nflv/update-data', { method: 'POST' })
+      if (res.ok && (await res.json()).ok) {
+        localStorage.removeItem(SEASON_CACHE)
+        return
+      }
+    } catch {
+      /* no dev server: fall through */
+    }
+    // Static site: refresh scores straight from nflverse in the browser.
     const fresh = await fetchSeason()
     setSeason(fresh)
     localStorage.setItem(SEASON_CACHE, JSON.stringify(fresh))
@@ -210,6 +226,16 @@ function App() {
           )}
           {tab === 'bracket' && (
             <BracketView seeds={seeds} games={games} picks={bracketPicks} setPicks={setBracketPicks} locked={!seedingFinal} />
+          )}
+          {tab === 'fantasy' && <FantasyView games={season.games} />}
+          {tab === 'pickem' && (
+            <PickemView
+              season={season.season}
+              games={season.games}
+              standings={realStandings}
+              weeks={weeks}
+              currentWeek={realWeek}
+            />
           )}
           {tab === 'about' && <AboutPage />}
         </main>

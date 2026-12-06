@@ -16,7 +16,8 @@ Then open http://localhost:5173.
 ```
 src/
   data/teams.ts          # loads generated team info (nflverse colors + logos)
-  data/generated/        # season.json + teams.json from `npm run update-data`
+  data/generated/        # season, teams, history, teamstats, injuries, fantasy JSON
+                         # (all built by `npm run update-data`, see scripts/)
   lib/nflverse.ts        # CSV loading (shared by the script and the Update data button)
   lib/standings.ts       # records (overall/div/conf), NFL tiebreakers, playoff seeds
   lib/ratings.ts         # win probabilities (Vegas lines / point-differential ratings)
@@ -38,5 +39,7 @@ src/
 - [x] Season simulator: playoff odds + chance to clinch by this/next week
 - [x] Playoff randomizer, 1,000x playoff odds, drag-and-drop custom seeds
 - [x] Update data button in the banner (fetches nflverse in the browser)
-- [ ] Past 5 seasons of history
+- [x] Past 5 seasons of team history + head-to-head (lightweight)
+- [x] Fantasy tab: projections, start/sit, matchups, ESPN outlooks, byes, news
+- [x] Pick'em tab: spreads, moneylines, favorites, matchup notes, injuries
 - [ ] Shareable predictions (URL state)
