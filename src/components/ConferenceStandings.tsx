@@ -2,7 +2,7 @@ import { DIVISIONS } from '../data/teams'
 import { clinchMarker, type TeamClinch } from '../lib/clinching'
 import { divisionStandings, formatPct, formatWLT, type Standings } from '../lib/standings'
 import type { Conference } from '../types'
-import { TeamLogo } from './TeamLogo'
+import { TeamChip } from './TeamChip'
 
 interface Props {
   conference: Conference
@@ -34,8 +34,7 @@ export function ConferenceStandings({ conference, standings, clinch }: Props) {
                 return (
                   <tr key={team.id} className={marker === 'e' ? 'eliminated' : ''}>
                     <td className="team-cell">
-                      <TeamLogo team={team} />
-                      <span>{team.name}</span>
+                      <TeamChip teamId={team.id} label="name" size={22} />
                       {marker && <span className={`marker marker-${marker}`}>{marker}</span>}
                     </td>
                     <td>{record.wins}</td>

@@ -10,17 +10,11 @@ interface Props {
   week: number
   weeks: number[]
   onWeek: (week: number) => void
-  firstOpenWeek: number
-}
-
-function formatKickoff(g: Game) {
-  const d = new Date(`${g.gameday}T12:00:00`)
-  return `${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.gametime} ET`
 }
 
 function GameRow({ game, pick, onPick }: { game: Game; pick?: GamePick; onPick: Props['onPick'] }) {
   const final = isFinal(game)
-  const winner = final
+  const result: GamePick | undefined = final
     ? game.homeScore! > game.awayScore!
       ? 'home'
       : game.awayScore! > game.homeScore!
@@ -32,75 +26,86 @@ function GameRow({ game, pick, onPick }: { game: Game; pick?: GamePick; onPick: 
     const id = which === 'home' ? game.home : game.away
     const team = TEAM_BY_ID.get(id)
     const score = which === 'home' ? game.homeScore : game.awayScore
-    const state = winner === which ? 'won' : winner && winner !== 'tie' ? 'lost' : winner === 'tie' ? 'tied' : ''
+    const state = result === which ? 'won' : result && result !== 'tie' ? 'lost' : ''
     return (
       <button
-        className={`pick-team ${state}`}
+        className={`gp-side ${which} ${state}`}
         disabled={final}
         onClick={() => onPick(game.id, pick === which ? null : which)}
-        title={final ? 'Final' : `Pick ${team?.fullName ?? id} to win`}
+        title={final ? 'Final' : `Pick ${team?.fullName ?? id}`}
       >
-        <TeamLogo team={id} size={26} title={false} />
-        <span className="pick-name">{team?.name ?? id}</span>
-        {final && <span className="pick-score">{score}</span>}
+        <TeamLogo team={id} size={24} title={false} />
+        <span className="gp-name">{team?.name ?? id}</span>
+        {final && <span className="gp-score">{score}</span>}
       </button>
     )
   }
 
   return (
-    <div className={`game-row ${final ? 'final' : ''} ${pick && !final ? 'picked' : ''}`}>
-      <div className="game-meta">
-        <span>{formatKickoff(game)}</span>
-        {final ? (
-          <span className="tag">Final{game.overtime ? '/OT' : ''}</span>
-        ) : (
-          <button className={`tie-btn ${pick === 'tie' ? 'on' : ''}`} onClick={() => onPick(game.id, pick === 'tie' ? null : 'tie')}>
-            Tie
-          </button>
-        )}
-      </div>
-      <div className="game-teams">
-        {side('away')}
-        <span className="at">@</span>
-        {side('home')}
-      </div>
+    <div className={`gp-row ${final ? 'final' : ''}`}>
+      {side('away')}
+      {final ? (
+        <span className="gp-mid">{game.overtime ? 'F/OT' : 'FINAL'}</span>
+      ) : (
+        <button
+          className={`gp-mid tie ${pick === 'tie' ? 'on' : ''}`}
+          onClick={() => onPick(game.id, pick === 'tie' ? null : 'tie')}
+        >
+          TIE
+        </button>
+      )}
+      {side('home')}
     </div>
   )
 }
 
-export function GamePicker({ games, picks, onPick, week, weeks, onWeek, firstOpenWeek }: Props) {
+export function GamePicker({ games, picks, onPick, week, weeks, onWeek }: Props) {
   const weekGames = games.filter((g) => g.gameType === 'REG' && g.week === week)
   const open = weekGames.filter((g) => !isFinal(g))
+  const played = weekGames.filter(isFinal)
   const pickedHere = open.filter((g) => picks[g.id]).length
+  const i = weeks.indexOf(week)
 
   return (
-    <section className="panel game-picker">
-      <div className="picker-head">
-        <h2>Game Picker</h2>
+    <section className="panel dash-col game-picker">
+      <div className="gp-head">
+        <button className="icon-btn" disabled={i <= 0} onClick={() => onWeek(weeks[i - 1])} aria-label="Previous week">
+          ‹
+        </button>
+        <select value={week} onChange={(e) => onWeek(Number(e.target.value))}>
+          {weeks.map((w) => (
+            <option key={w} value={w}>
+              Week {w}
+            </option>
+          ))}
+        </select>
+        <button
+          className="icon-btn"
+          disabled={i >= weeks.length - 1}
+          onClick={() => onWeek(weeks[i + 1])}
+          aria-label="Next week"
+        >
+          ›
+        </button>
+        <span className="gp-count">{open.length ? `${pickedHere}/${open.length} picked` : 'Complete'}</span>
         {pickedHere > 0 && (
           <button className="link-btn" onClick={() => open.forEach((g) => onPick(g.id, null))}>
-            Clear week
+            Clear
           </button>
         )}
       </div>
-      <div className="week-chips">
-        {weeks.map((w) => (
-          <button
-            key={w}
-            className={`week-chip ${w === week ? 'active' : ''} ${w < firstOpenWeek ? 'done' : ''}`}
-            onClick={() => onWeek(w)}
-          >
-            {w}
-          </button>
-        ))}
-      </div>
-      <p className="picker-sub">
-        Week {week}: {open.length ? `${pickedHere}/${open.length} remaining games picked` : 'all games final'}
-      </p>
-      <div className="game-list">
-        {weekGames.map((g) => (
+      <div className="gp-list">
+        {open.length > 0 && <div className="gp-section">Week {week} · away @ home</div>}
+        {open.map((g) => (
           <GameRow key={g.id} game={g} pick={picks[g.id]} onPick={onPick} />
         ))}
+        {played.length > 0 && <div className="gp-section">🔒 Already played · {played.length} games</div>}
+        {played.map((g) => (
+          <GameRow key={g.id} game={g} onPick={onPick} />
+        ))}
+      </div>
+      <div className="gp-foot muted small">
+        Click a team to pick the winner. Click any logo elsewhere for that team's remaining schedule.
       </div>
     </section>
   )

@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { CONFERENCES, TEAM_BY_ID } from '../data/teams'
 import { GOAL_LABEL, rankedClinch, type ClinchPath, type Goal, type Status, type TeamClinch } from '../lib/clinching'
 import { formatWLT, type Standings } from '../lib/standings'
+import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
 interface Props {
@@ -153,8 +154,7 @@ export function ClinchingView({ standings, clinch, week, pickCount }: Props) {
                   <td className="seed-num">{seed.seed}</td>
                   <td>
                     <div className="team-cell">
-                      <TeamLogo team={c.standing.team} />
-                      <span>{c.standing.team.name}</span>
+                      <TeamChip teamId={c.standing.team.id} label="name" size={22} />
                       <span className="muted small">{formatWLT(c.standing.record)}</span>
                     </div>
                   </td>
