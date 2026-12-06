@@ -19,6 +19,7 @@ export function TeamLogo({ team, size = 22, title = true }: Props) {
       width={size}
       height={size}
       loading="lazy"
+      draggable={false}
     />
   )
 }

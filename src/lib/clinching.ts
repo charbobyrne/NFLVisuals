@@ -57,7 +57,7 @@ function others(s: Standings, me: TeamStanding, filter: (o: TeamStanding) => boo
   return s.list.filter((o) => o.team.id !== me.team.id && filter(o))
 }
 
-function isClinched(goal: Goal, me: TeamStanding, s: Standings, b: BoundsMap): boolean {
+export function isClinched(goal: Goal, me: TeamStanding, s: Standings, b: BoundsMap): boolean {
   const floor = b.get(me.team.id)!.floor
   const canReach = (o: TeamStanding) => b.get(o.team.id)!.ceiling >= floor
 
@@ -99,7 +99,7 @@ function statusOf(goal: Goal, me: TeamStanding, s: Standings, b: BoundsMap): Sta
 
 // ---------- scenario search ----------
 
-function initialBounds(s: Standings): BoundsMap {
+export function initialBounds(s: Standings): BoundsMap {
   const m: BoundsMap = new Map()
   for (const t of s.list) {
     const pts = 2 * t.record.wins + t.record.ties

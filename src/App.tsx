@@ -2,31 +2,45 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AboutPage } from './components/AboutPage'
 import { BracketView } from './components/BracketView'
 import { ClinchingView } from './components/ClinchingView'
-import { CompactBracket } from './components/CompactBracket'
 import { ConferenceStandings } from './components/ConferenceStandings'
 import { DataStatus } from './components/DataStatus'
-import { DivisionGrid } from './components/DivisionGrid'
 import { GamePicker } from './components/GamePicker'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
 import { TeamPanel } from './components/TeamPanel'
-import seasonJson from './data/generated/season.json'
-import { TEAMS } from './data/teams'
+import { TodayPanel } from './components/TodayPanel'
+import bundledSeason from './data/generated/season.json'
+import { TEAM_BY_ID, TEAMS } from './data/teams'
 import type { BracketPicks } from './lib/bracket'
 import { computeClinching } from './lib/clinching'
+import { fetchSeason } from './lib/nflverse'
+import { teamRatings } from './lib/ratings'
 import {
   applyPicks,
   computeStandings,
+  conferenceRanking,
   currentWeek,
   isFinal,
   lastCompletedWeek,
-  playoffSeeds,
   regularSeasonWeeks,
 } from './lib/standings'
 import { OpenTeamContext } from './lib/teamPanel'
 import { useLocalStorage } from './lib/useLocalStorage'
-import type { GamePick, GamePicks, SeasonData } from './types'
+import { useSeasonSim } from './lib/useSeasonSim'
+import type { Conference, GamePick, GamePicks, PlayoffSeed, SeasonData } from './types'
 
-const season = seasonJson as SeasonData
+const SEASON_CACHE = 'nflv.seasonCache'
+
+/** Bundled data, or newer data saved by the "Update data" button. */
+function initialSeason(): SeasonData {
+  const bundled = bundledSeason as SeasonData
+  try {
+    const cached = JSON.parse(localStorage.getItem(SEASON_CACHE) ?? 'null') as SeasonData | null
+    if (cached && cached.season >= bundled.season && cached.fetchedAt > bundled.fetchedAt) return cached
+  } catch {
+    /* ignore bad cache */
+  }
+  return bundled
+}
 
 const TABS = [
   { id: 'standings', label: 'Standings & Picks' },
@@ -49,23 +63,65 @@ function useHashTab(): [TabId, (t: TabId) => void] {
   return [tab, (t) => (location.hash = t)]
 }
 
+type CustomSeeds = Record<Conference, string[] | null>
+
 function App() {
   const [tab, setTab] = useHashTab()
+  const [season, setSeason] = useState<SeasonData>(initialSeason)
   const [picks, setPicks] = useLocalStorage<GamePicks>(`nflv.picks.${season.season}`, {})
   const [bracketPicks, setBracketPicks] = useLocalStorage<BracketPicks>(`nflv.bracket.${season.season}`, {})
+  const [customSeeds, setCustomSeeds] = useLocalStorage<CustomSeeds>(`nflv.seeds.${season.season}`, {
+    AFC: null,
+    NFC: null,
+  })
 
   const realWeek = currentWeek(season.games)
   const [pickerWeek, setPickerWeek] = useState(realWeek)
   const [openTeam, setOpenTeam] = useState<string | null>(null)
   const closeTeam = useCallback(() => setOpenTeam(null), [])
-  const weeks = useMemo(() => regularSeasonWeeks(season.games), [])
+  const weeks = useMemo(() => regularSeasonWeeks(season.games), [season])
 
   // Real results + user picks drive everything below.
-  const games = useMemo(() => applyPicks(season.games, picks), [picks])
+  const games = useMemo(() => applyPicks(season.games, picks), [season, picks])
   const standings = useMemo(() => computeStandings(TEAMS, games), [games])
+  const ratings = useMemo(() => teamRatings(games), [games])
   const clinchWeek = currentWeek(games)
   const clinch = useMemo(() => computeClinching(standings, games, clinchWeek), [standings, games, clinchWeek])
-  const seeds = useMemo(() => ({ AFC: playoffSeeds(standings, 'AFC'), NFC: playoffSeeds(standings, 'NFC') }), [standings])
+  const ranking = useMemo(
+    () => ({ AFC: conferenceRanking(standings, 'AFC'), NFC: conferenceRanking(standings, 'NFC') }),
+    [standings],
+  )
+  const { result: sim, running: simRunning } = useSeasonSim(games, clinchWeek)
+
+  // Seeds in use: the real top 7, unless the user dragged other teams in.
+  const seeds = useMemo(() => {
+    const build = (conf: Conference): PlayoffSeed[] => {
+      const custom = customSeeds[conf]
+      const real = ranking[conf]
+      if (!custom) return real.slice(0, 7)
+      const leaders = new Set(real.filter((s) => s.divisionWinner).map((s) => s.standing.team.id))
+      return custom.map((id, i) => ({ seed: i + 1, standing: standings.byId.get(id)!, divisionWinner: leaders.has(id) }))
+    }
+    return { AFC: build('AFC'), NFC: build('NFC') }
+  }, [customSeeds, ranking, standings])
+
+  /** Put a team at a seed (swapping if it's already seeded). Same conference only. */
+  const setSeed = (conf: Conference, seed: number, teamId: string) => {
+    if (TEAM_BY_ID.get(teamId)?.conference !== conf) return
+    const ids = seeds[conf].map((s) => s.standing.team.id)
+    const from = ids.indexOf(teamId)
+    if (from === seed - 1) return
+    if (from >= 0) ids[from] = ids[seed - 1]
+    ids[seed - 1] = teamId
+    setCustomSeeds((prev) => ({ ...prev, [conf]: ids }))
+  }
+  const isCustom = !!(customSeeds.AFC || customSeeds.NFC)
+
+  const updateData = async () => {
+    const fresh = await fetchSeason()
+    setSeason(fresh)
+    localStorage.setItem(SEASON_CACHE, JSON.stringify(fresh))
+  }
 
   const finalGames = season.games.filter(isFinal).length
   const pickCount = games.filter((g) => g.picked).length
@@ -82,7 +138,12 @@ function App() {
 
   return (
     <OpenTeamContext.Provider value={setOpenTeam}>
-      <DataStatus data={season} completedWeek={lastCompletedWeek(season.games)} finalGames={finalGames} />
+      <DataStatus
+        data={season}
+        completedWeek={lastCompletedWeek(season.games)}
+        finalGames={finalGames}
+        onUpdate={updateData}
+      />
       <div className="app">
         <header className="app-header">
           <h1>NFL Visuals</h1>
@@ -117,12 +178,18 @@ function App() {
                   weeks={weeks}
                   onWeek={setPickerWeek}
                 />
-                <section className="panel dash-col dash-center">
-                  <h2 className="caps">If the season ended today</h2>
-                  <CompactBracket seeds={seeds} games={games} />
-                  <DivisionGrid standings={standings} clinch={clinch} />
-                </section>
-                <PlayoffSidebar standings={standings} clinch={clinch} />
+                <TodayPanel
+                  key={[...seeds.AFC, ...seeds.NFC].map((s) => s.standing.team.id).join(',')}
+                  seeds={seeds}
+                  games={games}
+                  ratings={ratings}
+                  standings={standings}
+                  clinch={clinch}
+                  customSeeds={isCustom}
+                  onSeedDrop={setSeed}
+                  onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
+                />
+                <PlayoffSidebar seeds={seeds} ranking={ranking} clinch={clinch} sim={sim} onSeedDrop={setSeed} />
               </div>
               <h2 className="section-title">Full standings</h2>
               <div className="standings-grid">
@@ -132,7 +199,14 @@ function App() {
             </>
           )}
           {tab === 'clinching' && (
-            <ClinchingView standings={standings} clinch={clinch} week={clinchWeek} pickCount={pickCount} />
+            <ClinchingView
+              standings={standings}
+              clinch={clinch}
+              week={clinchWeek}
+              pickCount={pickCount}
+              sim={sim}
+              simRunning={simRunning}
+            />
           )}
           {tab === 'bracket' && (
             <BracketView seeds={seeds} games={games} picks={bracketPicks} setPicks={setBracketPicks} locked={!seedingFinal} />

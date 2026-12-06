@@ -1,4 +1,5 @@
 import type { Conference, Game, GameType, PlayoffSeed } from '../types'
+import { matchupProb } from './ratings'
 import { isFinal } from './standings'
 
 export type Round = 'WC' | 'DIV' | 'CON' | 'SB'
@@ -109,4 +110,70 @@ export function chalkPicks(seeds: Record<Conference, PlayoffSeed[]>, games: Game
     }
   }
   return picks
+}
+
+// ---------- playoff simulation ----------
+
+const allMatchups = (b: Bracket) => [
+  ...[b.AFC, b.NFC].flatMap((c) => [...c.wildCard, ...c.divisional, c.championship]),
+  b.superBowl,
+]
+
+/** One random playoff run: winners chosen by team strength (higher seed at home, Super Bowl neutral). */
+export function simulatePlayoffs(
+  seeds: Record<Conference, PlayoffSeed[]>,
+  ratings: Map<string, number>,
+  games: Game[],
+  rng: () => number = Math.random,
+): BracketPicks {
+  const picks: BracketPicks = {}
+  for (let round = 0; round < 4; round++) {
+    for (const m of allMatchups(buildBracket(seeds, picks, games))) {
+      if (!m.top || !m.bottom || m.winner) continue
+      const a = m.top.standing.team.id
+      const b = m.bottom.standing.team.id
+      picks[m.slot] = rng() < matchupProb(a, b, ratings, m.round === 'SB') ? a : b
+    }
+  }
+  return picks
+}
+
+export interface PlayoffOdds {
+  teamId: string
+  conference: Conference
+  seed: number
+  divisional: number // reached the divisional round
+  confGame: number // reached the conference championship
+  superBowl: number // reached the Super Bowl
+  champion: number
+}
+
+/** Run the playoffs `n` times and count how far each team gets. */
+export function playoffOdds(
+  seeds: Record<Conference, PlayoffSeed[]>,
+  ratings: Map<string, number>,
+  games: Game[],
+  n = 1000,
+): PlayoffOdds[] {
+  const odds = new Map<string, PlayoffOdds>()
+  for (const conf of ['AFC', 'NFC'] as const) {
+    for (const s of seeds[conf]) {
+      odds.set(s.standing.team.id, {
+        teamId: s.standing.team.id, conference: conf, seed: s.seed,
+        divisional: 0, confGame: 0, superBowl: 0, champion: 0,
+      })
+    }
+  }
+  for (let i = 0; i < n; i++) {
+    const b = buildBracket(seeds, simulatePlayoffs(seeds, ratings, games), games)
+    for (const c of [b.AFC, b.NFC]) {
+      for (const m of c.divisional) for (const s of [m.top, m.bottom]) if (s) odds.get(s.standing.team.id)!.divisional++
+      for (const s of [c.championship.top, c.championship.bottom]) if (s) odds.get(s.standing.team.id)!.confGame++
+    }
+    for (const s of [b.superBowl.top, b.superBowl.bottom]) if (s) odds.get(s.standing.team.id)!.superBowl++
+    if (b.superBowl.winner) odds.get(b.superBowl.winner.standing.team.id)!.champion++
+  }
+  return [...odds.values()]
+    .map((o) => ({ ...o, divisional: o.divisional / n, confGame: o.confGame / n, superBowl: o.superBowl / n, champion: o.champion / n }))
+    .sort((a, b) => b.champion - a.champion)
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { CONFERENCES, TEAM_BY_ID } from '../data/teams'
 import { GOAL_LABEL, rankedClinch, type ClinchPath, type Goal, type Status, type TeamClinch } from '../lib/clinching'
+import type { SimResult, TeamOdds } from '../lib/simulate'
 import { formatWLT, type Standings } from '../lib/standings'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
@@ -10,6 +11,34 @@ interface Props {
   clinch: Map<string, TeamClinch>
   week: number
   pickCount: number
+  sim: SimResult | null
+  simRunning: boolean
+}
+
+const fmtPct = (p: number) => (p >= 0.995 ? '>99%' : p > 0 && p < 0.005 ? '<1%' : `${Math.round(p * 100)}%`)
+
+function OddsBar({ p }: { p: number }) {
+  return (
+    <div className="odds-bar" title={fmtPct(p)}>
+      <div style={{ width: `${Math.round(p * 100)}%` }} />
+      <span>{fmtPct(p)}</span>
+    </div>
+  )
+}
+
+/** Simulated chance of having clinched by the end of week `k` (0 = this week, 1 = next). */
+function ClinchChance({ c, o, k }: { c: TeamClinch; o?: TeamOdds; k: 0 | 1 }) {
+  if (c.status.division === 'clinched') return <span className="pill pill-clinched">Div clinched</span>
+  if (!o) return <span className="muted">…</span>
+  const div = c.status.division === 'alive' ? o.clinchDivisionBy[k] : 0
+  const po = c.status.playoffs === 'clinched' ? 1 : c.status.playoffs === 'alive' ? o.clinchPlayoffsBy[k] : 0
+  if (c.status.playoffs === 'eliminated') return <span className="muted">—</span>
+  return (
+    <div className="clinch-chance">
+      <span className={po > 0.005 ? '' : 'muted'}>PO {c.status.playoffs === 'clinched' ? '✓' : fmtPct(po)}</span>
+      <span className={div > 0.005 ? '' : 'muted'}>Div {fmtPct(div)}</span>
+    </div>
+  )
 }
 
 const STATUS_TEXT: Record<Status, string> = { clinched: 'Clinched', eliminated: 'Out', alive: 'Alive' }
@@ -114,7 +143,7 @@ function Spoilers({ clinch }: { clinch: Map<string, TeamClinch> }) {
   )
 }
 
-export function ClinchingView({ standings, clinch, week, pickCount }: Props) {
+export function ClinchingView({ standings, clinch, week, pickCount, sim, simRunning }: Props) {
   return (
     <>
       <section className="panel intro">
@@ -127,6 +156,11 @@ export function ClinchingView({ standings, clinch, week, pickCount }: Props) {
           Math is conservative: a team only shows as clinched when no combination of results can catch it, even if every
           tiebreaker went against it, so the NFL may announce some clinches a week earlier. Ties aren't considered in
           scenarios. Magic # = team wins + division-rival losses needed to lock the division.
+        </p>
+        <p className="muted small">
+          <strong>Predictions</strong> come from simulating the rest of the season {sim ? sim.n.toLocaleString() : '1,000'}{' '}
+          times (Vegas lines where available, otherwise point-differential ratings).{' '}
+          {simRunning ? <em>Simulating…</em> : sim ? null : <em>Starting simulation…</em>}
         </p>
       </section>
 
@@ -144,6 +178,9 @@ export function ClinchingView({ standings, clinch, week, pickCount }: Props) {
                 <th>Division</th>
                 <th>Playoffs</th>
                 <th title="Wins + division-rival losses needed to clinch the division">Magic #</th>
+                <th title="Simulated chance to make the playoffs">Playoff odds</th>
+                <th title="Simulated chance of having clinched by the end of this week">Clinched by Wk {week}</th>
+                <th title="Simulated chance of having clinched by the end of next week">Clinched by Wk {week + 1}</th>
                 <th>Week {week} scenarios</th>
                 <th>Blockers</th>
               </tr>
@@ -162,6 +199,9 @@ export function ClinchingView({ standings, clinch, week, pickCount }: Props) {
                   <td><StatusPill status={c.status.division} /></td>
                   <td><StatusPill status={c.status.playoffs} /></td>
                   <td className="magic">{c.divisionMagic ?? '—'}</td>
+                  <td>{sim ? <OddsBar p={sim.odds[c.standing.team.id].playoffs} /> : <span className="muted">…</span>}</td>
+                  <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={0} /></td>
+                  <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={1} /></td>
                   <td><Scenarios c={c} /></td>
                   <td><Blockers c={c} /></td>
                 </tr>

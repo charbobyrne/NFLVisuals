@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { TEAM_BY_ID } from '../data/teams'
+import { teamDragProps } from '../lib/dnd'
 import { useOpenTeam } from '../lib/teamPanel'
 import { TeamLogo } from './TeamLogo'
 
@@ -20,11 +21,12 @@ export function TeamChip({ teamId, label = 'abbr', size = 20, className = '', ch
     <button
       type="button"
       className={`team-chip ${className}`}
+      {...teamDragProps(teamId)}
       onClick={(e) => {
         e.stopPropagation()
         openTeam(teamId)
       }}
-      title={`${team.fullName}: view schedule`}
+      title={`${team.fullName}: click for schedule, drag onto a playoff seed`}
     >
       <TeamLogo team={team} size={size} title={false} />
       {label === 'abbr' && <span className="chip-label">{team.id}</span>}

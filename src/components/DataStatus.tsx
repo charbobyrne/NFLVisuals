@@ -22,11 +22,24 @@ interface Props {
   data: SeasonData
   completedWeek: number
   finalGames: number
+  onUpdate: () => Promise<void>
 }
 
 /** Banner at the very top of the page saying how fresh the data is. */
-export function DataStatus({ data, completedWeek, finalGames }: Props) {
+export function DataStatus({ data, completedWeek, finalGames, onUpdate }: Props) {
   const [now, setNow] = useState(() => Date.now())
+  const [state, setState] = useState<'idle' | 'loading' | 'done' | 'error'>('idle')
+  const update = async () => {
+    setState('loading')
+    try {
+      await onUpdate()
+      setNow(Date.now())
+      setState('done')
+      setTimeout(() => setState('idle'), 2500)
+    } catch {
+      setState('error')
+    }
+  }
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000)
     return () => clearInterval(id)
@@ -53,7 +66,14 @@ export function DataStatus({ data, completedWeek, finalGames }: Props) {
           </span>
         </>
       )}
-      {stale && <span className="stale-hint">Stale: run <code>npm run update-data</code></span>}
+      <span className="status-actions">
+        {stale && state === 'idle' && <span className="stale-hint">Data may be out of date</span>}
+        {state === 'error' && <span className="update-error">Update failed. Check your connection</span>}
+        {state === 'done' && <span>✓ Up to date</span>}
+        <button className="update-btn" onClick={update} disabled={state === 'loading'}>
+          {state === 'loading' ? 'Updating…' : '↻ Update data'}
+        </button>
+      </span>
     </div>
   )
 }

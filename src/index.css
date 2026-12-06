@@ -292,3 +292,52 @@ a { color: #93c5fd; }
   .division-grid { grid-template-columns: 1fr; }
   .division-strip { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
+
+/* ---------- simulation, odds, drag & drop, update button ---------- */
+.today-head { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+.today-head h2 { margin: 0; }
+.today-head .btn-row { margin-left: auto; }
+.today-head button { padding: 0.3rem 0.7rem; font-size: 0.82rem; }
+.today-hint { margin: -0.4rem 0 0; }
+.custom-chip { display: inline-flex; gap: 0.5rem; align-items: center; font-size: 0.75rem; color: var(--gold); border: 1px solid rgba(245, 197, 66, 0.4); border-radius: 999px; padding: 0.1rem 0.6rem; }
+.view-toggle { align-self: flex-start; }
+
+.cb-slot.droppable { cursor: grab; }
+.cb-slot.drag-over, .ps-row.drag-over { outline: 2px dashed var(--gold); outline-offset: -2px; background: rgba(245, 197, 66, 0.12); }
+.cb-slot.won { background: rgba(52, 211, 153, 0.18); animation: pop 0.35s ease-out; }
+.cb-slot.won .chip-label { color: var(--green); }
+.cb-slot.lost { opacity: 0.35; }
+@keyframes pop { from { transform: scale(0.96); background: rgba(52, 211, 153, 0.45); } }
+.cb-champion { text-align: center; border: 2px solid; border-radius: 10px; padding: 0.6rem 0.3rem; background: var(--panel-2); animation: champ 0.6s ease-out; }
+.cb-champion .champ-name { color: var(--gold); font-weight: 800; font-size: 0.85rem; }
+@keyframes champ { from { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } }
+.team-chip[draggable='true'] { cursor: grab; }
+.team-chip[draggable='true']:active { cursor: grabbing; }
+
+.odds-chart { display: flex; flex-direction: column; font-size: 0.82rem; }
+.oc-row { display: grid; grid-template-columns: minmax(150px, 1.3fr) 3.5rem 3.5rem 3.5rem minmax(0, 2fr); gap: 0.5rem; align-items: center; padding: 0.22rem 0; border-bottom: 1px solid #1f232b; font-variant-numeric: tabular-nums; }
+.oc-row > span:not(.oc-team):not(.oc-bar) { text-align: right; color: var(--muted); }
+.oc-head { color: var(--muted); font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.06em; }
+.oc-team { display: flex; align-items: center; gap: 0.35rem; }
+.oc-conf { font-size: 0.62rem; font-weight: 800; padding: 0 0.3rem; border-radius: 3px; color: white; }
+.oc-conf.afc { background: #7f1d1d; }
+.oc-conf.nfc { background: #1e3a8a; }
+.oc-bar { position: relative; display: flex; align-items: center; gap: 0.4rem; }
+.oc-bar > span { height: 0.8rem; border-radius: 3px; background: linear-gradient(90deg, var(--accent), var(--green)); min-width: 2px; }
+.oc-bar strong { color: var(--text-h); font-size: 0.8rem; }
+.oc-foot { margin-top: 0.4rem; }
+
+.ps-tools { display: flex; justify-content: space-between; align-items: center; margin-top: 0.5rem; }
+.ps-odds { display: block; font-size: 0.68rem; color: var(--muted); text-align: right; font-weight: 400; }
+.ps-info select { width: 100%; font-size: 0.8rem; padding: 0.15rem; }
+
+.odds-bar { position: relative; width: 90px; height: 1.1rem; background: var(--panel-2); border-radius: 4px; overflow: hidden; }
+.odds-bar > div { height: 100%; background: rgba(59, 130, 246, 0.55); }
+.odds-bar > span { position: absolute; inset: 0; display: grid; place-items: center; font-size: 0.72rem; font-weight: 700; color: var(--text-h); }
+.clinch-chance { display: flex; flex-direction: column; font-size: 0.78rem; line-height: 1.3; white-space: nowrap; }
+
+.status-actions { margin-left: auto; display: flex; align-items: center; gap: 0.75rem; }
+.stale-hint { margin-left: 0; }
+.update-btn { background: rgba(52, 211, 153, 0.18); border: 1px solid rgba(52, 211, 153, 0.5); color: #d1fae5; padding: 0.15rem 0.7rem; font-size: 0.78rem; font-weight: 700; }
+.data-status.stale .update-btn { background: rgba(245, 197, 66, 0.2); border-color: rgba(245, 197, 66, 0.6); color: #fef3c7; }
+.update-error { color: var(--red); }

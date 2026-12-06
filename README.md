@@ -17,7 +17,10 @@ Then open http://localhost:5173.
 src/
   data/teams.ts          # loads generated team info (nflverse colors + logos)
   data/generated/        # season.json + teams.json from `npm run update-data`
-  lib/standings.ts       # records (overall/div/conf), tiebreakers, playoff seeds
+  lib/nflverse.ts        # CSV loading (shared by the script and the Update data button)
+  lib/standings.ts       # records (overall/div/conf), NFL tiebreakers, playoff seeds
+  lib/ratings.ts         # win probabilities (Vegas lines / point-differential ratings)
+  lib/simulate.ts        # Monte Carlo season sim, run in sim.worker.ts
   lib/clinching.ts       # clinched/eliminated checks + this week's clinch scenarios
   lib/bracket.ts         # playoff bracket with re-seeding
   components/            # GamePicker, PlayoffPicture, ConferenceStandings,
@@ -31,6 +34,9 @@ src/
 - [x] Week-by-week game picker that drives standings
 - [x] Clinching tab: clinched/eliminated, this week's scenarios, blockers
 - [x] Bracket picker with live playoff teams
-- [ ] Full NFL tiebreaker rules (common games, SOV/SOS, multi-team)
+- [x] NFL tiebreaker procedures (H2H, div/conf record, common games, SOV, SOS, multi-team)
+- [x] Season simulator: playoff odds + chance to clinch by this/next week
+- [x] Playoff randomizer, 1,000x playoff odds, drag-and-drop custom seeds
+- [x] Update data button in the banner (fetches nflverse in the browser)
 - [ ] Past 5 seasons of history
 - [ ] Shareable predictions (URL state)

@@ -50,6 +50,7 @@ export interface Game {
   homeScore: number | null
   overtime: boolean
   divGame: boolean
+  spread: number | null // Vegas line, positive = home team favored (null if none)
   picked?: boolean // result comes from a user pick, not a real score
 }
 

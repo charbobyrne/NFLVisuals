@@ -8,9 +8,9 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "update-data": "node scripts/update-data.mjs",
-    "predev": "node scripts/update-data.mjs",
-    "prebuild": "node scripts/update-data.mjs"
+    "update-data": "node scripts/update-data.ts",
+    "predev": "node scripts/update-data.ts",
+    "prebuild": "node scripts/update-data.ts"
   },
   "dependencies": {
     "react": "^19.3.1",

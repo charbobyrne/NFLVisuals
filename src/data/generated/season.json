@@ -1,7 +1,7 @@
 {
   "season": 2026,
-  "fetchedAt": "2026-12-06T23:26:21.673Z",
-  "sourceUpdatedAt": "2026-12-06T23:15:19Z",
+  "fetchedAt": "2026-12-06T23:36:49.405Z",
+  "sourceUpdatedAt": null,
   "source": "nflverse/nfldata",
   "games": [
     {
@@ -15,7 +15,8 @@
       "awayScore": 10,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_01_SF_LA",
@@ -28,7 +29,8 @@
       "awayScore": 27,
       "homeScore": 7,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_01_CHI_CAR",
@@ -41,7 +43,8 @@
       "awayScore": 59,
       "homeScore": 37,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_01_TB_CIN",
@@ -54,7 +57,8 @@
       "awayScore": 27,
       "homeScore": 33,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_01_NO_DET",
@@ -67,7 +71,8 @@
       "awayScore": 30,
       "homeScore": 31,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 7
     },
     {
       "id": "2026_01_BUF_HOU",
@@ -80,7 +85,8 @@
       "awayScore": 36,
       "homeScore": 31,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -1.5
     },
     {
       "id": "2026_01_BAL_IND",
@@ -93,7 +99,8 @@
       "awayScore": 41,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_01_CLE_JAX",
@@ -106,7 +113,8 @@
       "awayScore": 10,
       "homeScore": 34,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 8.5
     },
     {
       "id": "2026_01_ATL_PIT",
@@ -119,7 +127,8 @@
       "awayScore": 13,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_01_NYJ_TEN",
@@ -132,7 +141,8 @@
       "awayScore": 23,
       "homeScore": 10,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 1.5
     },
     {
       "id": "2026_01_ARI_LAC",
@@ -145,7 +155,8 @@
       "awayScore": 26,
       "homeScore": 14,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 8.5
     },
     {
       "id": "2026_01_MIA_LV",
@@ -158,7 +169,8 @@
       "awayScore": 13,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_01_GB_MIN",
@@ -171,7 +183,8 @@
       "awayScore": 22,
       "homeScore": 39,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 1.5
     },
     {
       "id": "2026_01_WAS_PHI",
@@ -184,7 +197,8 @@
       "awayScore": 22,
       "homeScore": 24,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 6
     },
     {
       "id": "2026_01_DAL_NYG",
@@ -197,7 +211,8 @@
       "awayScore": 20,
       "homeScore": 28,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -3
     },
     {
       "id": "2026_01_DEN_KC",
@@ -210,7 +225,8 @@
       "awayScore": 10,
       "homeScore": 31,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 2.5
     },
     {
       "id": "2026_02_DET_BUF",
@@ -223,7 +239,8 @@
       "awayScore": 31,
       "homeScore": 41,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 5.5
     },
     {
       "id": "2026_02_CAR_ATL",
@@ -236,7 +253,8 @@
       "awayScore": 34,
       "homeScore": 3,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -2.5
     },
     {
       "id": "2026_02_NO_BAL",
@@ -249,7 +267,8 @@
       "awayScore": 24,
       "homeScore": 17,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 8.5
     },
     {
       "id": "2026_02_MIN_CHI",
@@ -262,7 +281,8 @@
       "awayScore": 9,
       "homeScore": 3,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 4.5
     },
     {
       "id": "2026_02_CIN_HOU",
@@ -275,7 +295,8 @@
       "awayScore": 20,
       "homeScore": 6,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_02_PIT_NE",
@@ -288,7 +309,8 @@
       "awayScore": 3,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 4.5
     },
     {
       "id": "2026_02_GB_NYJ",
@@ -301,7 +323,8 @@
       "awayScore": 20,
       "homeScore": 17,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_02_CLE_TB",
@@ -314,7 +337,8 @@
       "awayScore": 23,
       "homeScore": 19,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 8.5
     },
     {
       "id": "2026_02_PHI_TEN",
@@ -327,7 +351,8 @@
       "awayScore": 24,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -7
     },
     {
       "id": "2026_02_JAX_DEN",
@@ -340,7 +365,8 @@
       "awayScore": 13,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 2.5
     },
     {
       "id": "2026_02_LV_LAC",
@@ -353,7 +379,8 @@
       "awayScore": 26,
       "homeScore": 14,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 6.5
     },
     {
       "id": "2026_02_SEA_ARI",
@@ -366,7 +393,8 @@
       "awayScore": 31,
       "homeScore": 7,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -3.5
     },
     {
       "id": "2026_02_WAS_DAL",
@@ -379,7 +407,8 @@
       "awayScore": 20,
       "homeScore": 37,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_02_MIA_SF",
@@ -392,7 +421,8 @@
       "awayScore": 13,
       "homeScore": 35,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 12.5
     },
     {
       "id": "2026_02_IND_KC",
@@ -405,7 +435,8 @@
       "awayScore": 30,
       "homeScore": 33,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 6
     },
     {
       "id": "2026_02_NYG_LA",
@@ -418,7 +449,8 @@
       "awayScore": 6,
       "homeScore": 28,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_03_ATL_GB",
@@ -431,7 +463,8 @@
       "awayScore": 35,
       "homeScore": 14,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 4.5
     },
     {
       "id": "2026_03_LAC_BUF",
@@ -444,7 +477,8 @@
       "awayScore": 16,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7
     },
     {
       "id": "2026_03_CAR_CLE",
@@ -457,7 +491,8 @@
       "awayScore": 18,
       "homeScore": 21,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_03_NYJ_DET",
@@ -470,7 +505,8 @@
       "awayScore": 24,
       "homeScore": 31,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7
     },
     {
       "id": "2026_03_HOU_IND",
@@ -483,7 +519,8 @@
       "awayScore": 17,
       "homeScore": 19,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -1.5
     },
     {
       "id": "2026_03_NE_JAX",
@@ -496,7 +533,8 @@
       "awayScore": 6,
       "homeScore": 35,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_03_KC_MIA",
@@ -509,7 +547,8 @@
       "awayScore": 24,
       "homeScore": 10,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -10
     },
     {
       "id": "2026_03_TEN_NYG",
@@ -522,7 +561,8 @@
       "awayScore": 7,
       "homeScore": 12,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 2.5
     },
     {
       "id": "2026_03_CIN_PIT",
@@ -535,7 +575,8 @@
       "awayScore": 27,
       "homeScore": 30,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -3.5
     },
     {
       "id": "2026_03_SEA_WAS",
@@ -548,7 +589,8 @@
       "awayScore": 31,
       "homeScore": 33,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -8.5
     },
     {
       "id": "2026_03_ARI_SF",
@@ -561,7 +603,8 @@
       "awayScore": 30,
       "homeScore": 36,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 7.5
     },
     {
       "id": "2026_03_MIN_TB",
@@ -574,7 +617,8 @@
       "awayScore": 23,
       "homeScore": 16,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -1.5
     },
     {
       "id": "2026_03_BAL_DAL",
@@ -587,7 +631,8 @@
       "awayScore": 34,
       "homeScore": 31,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_03_LV_NO",
@@ -600,7 +645,8 @@
       "awayScore": 35,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_03_LA_DEN",
@@ -613,7 +659,8 @@
       "awayScore": 26,
       "homeScore": 30,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 1.5
     },
     {
       "id": "2026_03_PHI_CHI",
@@ -626,7 +673,8 @@
       "awayScore": 7,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_04_PIT_CLE",
@@ -639,7 +687,8 @@
       "awayScore": 24,
       "homeScore": 27,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -2.5
     },
     {
       "id": "2026_04_IND_WAS",
@@ -652,7 +701,8 @@
       "awayScore": 30,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_04_TEN_BAL",
@@ -665,7 +715,8 @@
       "awayScore": 18,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 11.5
     },
     {
       "id": "2026_04_NE_BUF",
@@ -678,7 +729,8 @@
       "awayScore": 29,
       "homeScore": 26,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 7
     },
     {
       "id": "2026_04_NYJ_CHI",
@@ -691,7 +743,8 @@
       "awayScore": 12,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_04_JAX_CIN",
@@ -704,7 +757,8 @@
       "awayScore": 22,
       "homeScore": 17,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 2.5
     },
     {
       "id": "2026_04_DAL_HOU",
@@ -717,7 +771,8 @@
       "awayScore": 34,
       "homeScore": 30,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_04_ARI_NYG",
@@ -730,7 +785,8 @@
       "awayScore": 24,
       "homeScore": 36,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_04_LA_PHI",
@@ -743,7 +799,8 @@
       "awayScore": 24,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_04_GB_TB",
@@ -756,7 +813,8 @@
       "awayScore": 17,
       "homeScore": 14,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_04_MIA_MIN",
@@ -769,7 +827,8 @@
       "awayScore": 10,
       "homeScore": 15,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 10
     },
     {
       "id": "2026_04_KC_LV",
@@ -782,7 +841,8 @@
       "awayScore": 30,
       "homeScore": 27,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -4.5
     },
     {
       "id": "2026_04_LAC_SEA",
@@ -795,7 +855,8 @@
       "awayScore": 23,
       "homeScore": 30,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7
     },
     {
       "id": "2026_04_DEN_SF",
@@ -808,7 +869,8 @@
       "awayScore": 14,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_04_DET_CAR",
@@ -821,7 +883,8 @@
       "awayScore": 26,
       "homeScore": 32,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_04_ATL_NO",
@@ -834,7 +897,8 @@
       "awayScore": 45,
       "homeScore": 24,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 1.5
     },
     {
       "id": "2026_05_TB_DAL",
@@ -847,7 +911,8 @@
       "awayScore": 24,
       "homeScore": 16,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 9.5
     },
     {
       "id": "2026_05_PHI_JAX",
@@ -860,7 +925,8 @@
       "awayScore": 17,
       "homeScore": 19,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7.5
     },
     {
       "id": "2026_05_CHI_GB",
@@ -873,7 +939,8 @@
       "awayScore": 7,
       "homeScore": 31,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -1.5
     },
     {
       "id": "2026_05_CIN_MIA",
@@ -886,7 +953,8 @@
       "awayScore": 31,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -7
     },
     {
       "id": "2026_05_LV_NE",
@@ -899,7 +967,8 @@
       "awayScore": 17,
       "homeScore": 45,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_05_MIN_NO",
@@ -912,7 +981,8 @@
       "awayScore": 23,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_05_CLE_NYJ",
@@ -925,7 +995,8 @@
       "awayScore": 12,
       "homeScore": 17,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 2.5
     },
     {
       "id": "2026_05_IND_PIT",
@@ -938,7 +1009,8 @@
       "awayScore": 22,
       "homeScore": 34,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_05_HOU_TEN",
@@ -951,7 +1023,8 @@
       "awayScore": 26,
       "homeScore": 3,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -6.5
     },
     {
       "id": "2026_05_NYG_WAS",
@@ -964,7 +1037,8 @@
       "awayScore": 27,
       "homeScore": 27,
       "overtime": true,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_05_DEN_LAC",
@@ -977,7 +1051,8 @@
       "awayScore": 23,
       "homeScore": 17,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -3.5
     },
     {
       "id": "2026_05_DET_ARI",
@@ -990,7 +1065,8 @@
       "awayScore": 45,
       "homeScore": 21,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -5.5
     },
     {
       "id": "2026_05_SF_SEA",
@@ -1003,7 +1079,8 @@
       "awayScore": 32,
       "homeScore": 29,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3
     },
     {
       "id": "2026_05_BAL_ATL",
@@ -1016,7 +1093,8 @@
       "awayScore": 30,
       "homeScore": 23,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_05_BUF_LA",
@@ -1029,7 +1107,8 @@
       "awayScore": 37,
       "homeScore": 34,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_06_SEA_DEN",
@@ -1042,7 +1121,8 @@
       "awayScore": 14,
       "homeScore": 17,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_06_HOU_JAX",
@@ -1055,7 +1135,8 @@
       "awayScore": 34,
       "homeScore": 31,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 2.5
     },
     {
       "id": "2026_06_CHI_ATL",
@@ -1068,7 +1149,8 @@
       "awayScore": 31,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -1.5
     },
     {
       "id": "2026_06_BAL_CLE",
@@ -1081,7 +1163,8 @@
       "awayScore": 10,
       "homeScore": 13,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -3
     },
     {
       "id": "2026_06_TEN_IND",
@@ -1094,7 +1177,8 @@
       "awayScore": 26,
       "homeScore": 20,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 6.5
     },
     {
       "id": "2026_06_NYJ_NE",
@@ -1107,7 +1191,8 @@
       "awayScore": 19,
       "homeScore": 26,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 7.5
     },
     {
       "id": "2026_06_NO_NYG",
@@ -1120,7 +1205,8 @@
       "awayScore": 34,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -1.5
     },
     {
       "id": "2026_06_CAR_PHI",
@@ -1133,7 +1219,8 @@
       "awayScore": 25,
       "homeScore": 14,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_06_PIT_TB",
@@ -1146,7 +1233,8 @@
       "awayScore": 26,
       "homeScore": 19,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_06_ARI_LA",
@@ -1159,7 +1247,8 @@
       "awayScore": 18,
       "homeScore": 16,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 12.5
     },
     {
       "id": "2026_06_LAC_KC",
@@ -1172,7 +1261,8 @@
       "awayScore": 6,
       "homeScore": 22,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 7.5
     },
     {
       "id": "2026_06_BUF_LV",
@@ -1185,7 +1275,8 @@
       "awayScore": 33,
       "homeScore": 30,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -5.5
     },
     {
       "id": "2026_06_DAL_GB",
@@ -1198,7 +1289,8 @@
       "awayScore": 13,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -1.5
     },
     {
       "id": "2026_06_WAS_SF",
@@ -1211,7 +1303,8 @@
       "awayScore": 17,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7.5
     },
     {
       "id": "2026_07_NE_CHI",
@@ -1224,7 +1317,8 @@
       "awayScore": 24,
       "homeScore": 30,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_07_PIT_NO",
@@ -1237,7 +1331,8 @@
       "awayScore": 16,
       "homeScore": 10,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_07_SF_ATL",
@@ -1250,7 +1345,8 @@
       "awayScore": 20,
       "homeScore": 29,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_07_CIN_BAL",
@@ -1263,7 +1359,8 @@
       "awayScore": 35,
       "homeScore": 13,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -3
     },
     {
       "id": "2026_07_TB_CAR",
@@ -1276,7 +1373,8 @@
       "awayScore": 43,
       "homeScore": 13,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3
     },
     {
       "id": "2026_07_NYG_HOU",
@@ -1289,7 +1387,8 @@
       "awayScore": 27,
       "homeScore": 21,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 10
     },
     {
       "id": "2026_07_IND_MIN",
@@ -1302,7 +1401,8 @@
       "awayScore": 10,
       "homeScore": 16,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_07_MIA_NYJ",
@@ -1315,7 +1415,8 @@
       "awayScore": 28,
       "homeScore": 25,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_07_CLE_TEN",
@@ -1328,7 +1429,8 @@
       "awayScore": 27,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -1.5
     },
     {
       "id": "2026_07_DEN_ARI",
@@ -1341,7 +1443,8 @@
       "awayScore": 30,
       "homeScore": 16,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_07_GB_DET",
@@ -1354,7 +1457,8 @@
       "awayScore": 17,
       "homeScore": 20,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_07_LA_LV",
@@ -1367,7 +1471,8 @@
       "awayScore": 35,
       "homeScore": 21,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_07_KC_SEA",
@@ -1380,7 +1485,8 @@
       "awayScore": 3,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_07_DAL_PHI",
@@ -1393,7 +1499,8 @@
       "awayScore": 38,
       "homeScore": 21,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -4.5
     },
     {
       "id": "2026_08_CAR_GB",
@@ -1406,7 +1513,8 @@
       "awayScore": 19,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_08_BAL_BUF",
@@ -1419,7 +1527,8 @@
       "awayScore": 10,
       "homeScore": 36,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_08_TEN_CIN",
@@ -1432,7 +1541,8 @@
       "awayScore": 36,
       "homeScore": 43,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 13.5
     },
     {
       "id": "2026_08_ARI_DAL",
@@ -1445,7 +1555,8 @@
       "awayScore": 33,
       "homeScore": 30,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 7
     },
     {
       "id": "2026_08_MIN_DET",
@@ -1458,7 +1569,8 @@
       "awayScore": 15,
       "homeScore": 19,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3
     },
     {
       "id": "2026_08_IND_JAX",
@@ -1471,7 +1583,8 @@
       "awayScore": 7,
       "homeScore": 42,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 10
     },
     {
       "id": "2026_08_LV_NYJ",
@@ -1484,7 +1597,8 @@
       "awayScore": 38,
       "homeScore": 33,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 1.5
     },
     {
       "id": "2026_08_CLE_PIT",
@@ -1497,7 +1611,8 @@
       "awayScore": 6,
       "homeScore": 27,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_08_ATL_TB",
@@ -1510,7 +1625,8 @@
       "awayScore": 0,
       "homeScore": 16,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 2.5
     },
     {
       "id": "2026_08_LAC_LA",
@@ -1523,7 +1639,8 @@
       "awayScore": 9,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_08_KC_DEN",
@@ -1536,7 +1653,8 @@
       "awayScore": 24,
       "homeScore": 28,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 1.5
     },
     {
       "id": "2026_08_NE_MIA",
@@ -1549,7 +1667,8 @@
       "awayScore": 24,
       "homeScore": 19,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -7
     },
     {
       "id": "2026_08_PHI_WAS",
@@ -1562,7 +1681,8 @@
       "awayScore": 10,
       "homeScore": 27,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 6
     },
     {
       "id": "2026_08_CHI_SEA",
@@ -1575,7 +1695,8 @@
       "awayScore": 34,
       "homeScore": 17,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_09_JAX_BAL",
@@ -1588,7 +1709,8 @@
       "awayScore": 33,
       "homeScore": 10,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -8.5
     },
     {
       "id": "2026_09_CIN_ATL",
@@ -1601,7 +1723,8 @@
       "awayScore": 34,
       "homeScore": 17,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_09_DEN_CAR",
@@ -1614,7 +1737,8 @@
       "awayScore": 26,
       "homeScore": 21,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_09_DAL_IND",
@@ -1627,7 +1751,8 @@
       "awayScore": 27,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_09_NYJ_KC",
@@ -1640,7 +1765,8 @@
       "awayScore": 12,
       "homeScore": 35,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 9.5
     },
     {
       "id": "2026_09_DET_MIA",
@@ -1653,7 +1779,8 @@
       "awayScore": 19,
       "homeScore": 9,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6.5
     },
     {
       "id": "2026_09_CLE_NO",
@@ -1666,7 +1793,8 @@
       "awayScore": 22,
       "homeScore": 23,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 4.5
     },
     {
       "id": "2026_09_NYG_PHI",
@@ -1679,7 +1807,8 @@
       "awayScore": 19,
       "homeScore": 11,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -3
     },
     {
       "id": "2026_09_LA_WAS",
@@ -1692,7 +1821,8 @@
       "awayScore": 20,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_09_HOU_LAC",
@@ -1705,7 +1835,8 @@
       "awayScore": 44,
       "homeScore": 22,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -5.5
     },
     {
       "id": "2026_09_GB_NE",
@@ -1718,7 +1849,8 @@
       "awayScore": 45,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_09_ARI_SEA",
@@ -1731,7 +1863,8 @@
       "awayScore": 3,
       "homeScore": 17,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 8.5
     },
     {
       "id": "2026_09_LV_SF",
@@ -1744,7 +1877,8 @@
       "awayScore": 17,
       "homeScore": 38,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 8.5
     },
     {
       "id": "2026_09_TB_CHI",
@@ -1757,7 +1891,8 @@
       "awayScore": 24,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_09_BUF_MIN",
@@ -1770,7 +1905,8 @@
       "awayScore": 23,
       "homeScore": 6,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_10_WAS_NYG",
@@ -1783,7 +1919,8 @@
       "awayScore": 24,
       "homeScore": 21,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 1.5
     },
     {
       "id": "2026_10_NE_DET",
@@ -1796,7 +1933,8 @@
       "awayScore": 10,
       "homeScore": 35,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 2.5
     },
     {
       "id": "2026_10_KC_ATL",
@@ -1809,7 +1947,8 @@
       "awayScore": 35,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_10_HOU_CLE",
@@ -1822,7 +1961,8 @@
       "awayScore": 24,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_10_MIN_GB",
@@ -1835,7 +1975,8 @@
       "awayScore": 30,
       "homeScore": 10,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 2.5
     },
     {
       "id": "2026_10_MIA_IND",
@@ -1848,7 +1989,8 @@
       "awayScore": 22,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 4.5
     },
     {
       "id": "2026_10_CAR_NO",
@@ -1861,7 +2003,8 @@
       "awayScore": 20,
       "homeScore": 17,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 1.5
     },
     {
       "id": "2026_10_BUF_NYJ",
@@ -1874,7 +2017,8 @@
       "awayScore": 31,
       "homeScore": 12,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -8.5
     },
     {
       "id": "2026_10_JAX_TEN",
@@ -1887,7 +2031,8 @@
       "awayScore": 40,
       "homeScore": 23,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -10.5
     },
     {
       "id": "2026_10_LA_ARI",
@@ -1900,7 +2045,8 @@
       "awayScore": 34,
       "homeScore": 6,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -10
     },
     {
       "id": "2026_10_SEA_LV",
@@ -1913,7 +2059,8 @@
       "awayScore": 21,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6.5
     },
     {
       "id": "2026_10_SF_DAL",
@@ -1926,7 +2073,8 @@
       "awayScore": 46,
       "homeScore": 40,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_10_PIT_CIN",
@@ -1939,7 +2087,8 @@
       "awayScore": 18,
       "homeScore": 38,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 4.5
     },
     {
       "id": "2026_10_LAC_BAL",
@@ -1952,7 +2101,8 @@
       "awayScore": 23,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 4.5
     },
     {
       "id": "2026_11_IND_HOU",
@@ -1965,7 +2115,8 @@
       "awayScore": 3,
       "homeScore": 26,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 12.5
     },
     {
       "id": "2026_11_MIA_BUF",
@@ -1978,7 +2129,8 @@
       "awayScore": 9,
       "homeScore": 26,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 16.5
     },
     {
       "id": "2026_11_BAL_CAR",
@@ -1991,7 +2143,8 @@
       "awayScore": 33,
       "homeScore": 35,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 2.5
     },
     {
       "id": "2026_11_NO_CHI",
@@ -2004,7 +2157,8 @@
       "awayScore": 13,
       "homeScore": 21,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 11.5
     },
     {
       "id": "2026_11_TEN_DAL",
@@ -2017,7 +2171,8 @@
       "awayScore": 30,
       "homeScore": 51,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7.5
     },
     {
       "id": "2026_11_TB_DET",
@@ -2030,7 +2185,8 @@
       "awayScore": 21,
       "homeScore": 31,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_11_ARI_KC",
@@ -2043,7 +2199,8 @@
       "awayScore": 7,
       "homeScore": 34,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 15.5
     },
     {
       "id": "2026_11_PIT_PHI",
@@ -2056,7 +2213,8 @@
       "awayScore": 16,
       "homeScore": 19,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_11_NYJ_LAC",
@@ -2069,7 +2227,8 @@
       "awayScore": 27,
       "homeScore": 24,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_11_LV_DEN",
@@ -2082,7 +2241,8 @@
       "awayScore": 24,
       "homeScore": 38,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 11.5
     },
     {
       "id": "2026_11_JAX_NYG",
@@ -2095,7 +2255,8 @@
       "awayScore": 18,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6
     },
     {
       "id": "2026_11_MIN_SF",
@@ -2108,7 +2269,8 @@
       "awayScore": 10,
       "homeScore": 35,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 4.5
     },
     {
       "id": "2026_11_CIN_WAS",
@@ -2121,7 +2283,8 @@
       "awayScore": 20,
       "homeScore": 22,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6
     },
     {
       "id": "2026_12_GB_LA",
@@ -2134,7 +2297,8 @@
       "awayScore": 13,
       "homeScore": 26,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 2.5
     },
     {
       "id": "2026_12_CHI_DET",
@@ -2147,7 +2311,8 @@
       "awayScore": 39,
       "homeScore": 35,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -1.5
     },
     {
       "id": "2026_12_PHI_DAL",
@@ -2160,7 +2325,8 @@
       "awayScore": 39,
       "homeScore": 38,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 8.5
     },
     {
       "id": "2026_12_KC_BUF",
@@ -2173,7 +2339,8 @@
       "awayScore": 10,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_12_DEN_PIT",
@@ -2186,7 +2353,8 @@
       "awayScore": 5,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_12_NO_CIN",
@@ -2199,7 +2367,8 @@
       "awayScore": 9,
       "homeScore": 19,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 9.5
     },
     {
       "id": "2026_12_BAL_HOU",
@@ -2212,7 +2381,8 @@
       "awayScore": 23,
       "homeScore": 26,
       "overtime": true,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_12_NYG_IND",
@@ -2225,7 +2395,8 @@
       "awayScore": 34,
       "homeScore": 30,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -4.5
     },
     {
       "id": "2026_12_TEN_JAX",
@@ -2238,7 +2409,8 @@
       "awayScore": 20,
       "homeScore": 37,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 13.5
     },
     {
       "id": "2026_12_NYJ_MIA",
@@ -2251,7 +2423,8 @@
       "awayScore": 23,
       "homeScore": 12,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -6.5
     },
     {
       "id": "2026_12_ATL_MIN",
@@ -2264,7 +2437,8 @@
       "awayScore": 14,
       "homeScore": 28,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_12_NE_LAC",
@@ -2277,7 +2451,8 @@
       "awayScore": 35,
       "homeScore": 10,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3
     },
     {
       "id": "2026_12_WAS_ARI",
@@ -2290,7 +2465,8 @@
       "awayScore": 27,
       "homeScore": 17,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6
     },
     {
       "id": "2026_12_SEA_SF",
@@ -2303,7 +2479,8 @@
       "awayScore": 17,
       "homeScore": 20,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -1.5
     },
     {
       "id": "2026_12_LV_CLE",
@@ -2316,7 +2493,8 @@
       "awayScore": 16,
       "homeScore": 13,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_12_CAR_TB",
@@ -2329,7 +2507,8 @@
       "awayScore": 38,
       "homeScore": 20,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_13_KC_LA",
@@ -2342,7 +2521,8 @@
       "awayScore": 17,
       "homeScore": 10,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 1.5
     },
     {
       "id": "2026_13_DET_ATL",
@@ -2355,7 +2535,8 @@
       "awayScore": 20,
       "homeScore": 12,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6.5
     },
     {
       "id": "2026_13_JAX_CHI",
@@ -2368,7 +2549,8 @@
       "awayScore": 9,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3
     },
     {
       "id": "2026_13_CIN_CLE",
@@ -2381,7 +2563,8 @@
       "awayScore": 10,
       "homeScore": 27,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -7
     },
     {
       "id": "2026_13_GB_NO",
@@ -2394,7 +2577,8 @@
       "awayScore": 33,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6.5
     },
     {
       "id": "2026_13_SF_NYG",
@@ -2407,7 +2591,8 @@
       "awayScore": 33,
       "homeScore": 23,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -7
     },
     {
       "id": "2026_13_LAC_TB",
@@ -2420,7 +2605,8 @@
       "awayScore": 12,
       "homeScore": 20,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6
     },
     {
       "id": "2026_13_WAS_TEN",
@@ -2433,7 +2619,8 @@
       "awayScore": 20,
       "homeScore": 27,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_13_PHI_ARI",
@@ -2446,7 +2633,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_13_MIA_DEN",
@@ -2459,7 +2647,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 16.5
     },
     {
       "id": "2026_13_CAR_MIN",
@@ -2472,7 +2661,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_13_BUF_NE",
@@ -2485,7 +2675,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": -8.5
     },
     {
       "id": "2026_13_HOU_PIT",
@@ -2498,7 +2689,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_13_DAL_SEA",
@@ -2511,7 +2703,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7
     },
     {
       "id": "2026_14_MIN_NE",
@@ -2524,7 +2717,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -6
     },
     {
       "id": "2026_14_TB_BAL",
@@ -2537,7 +2731,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 1.5
     },
     {
       "id": "2026_14_NO_CAR",
@@ -2550,7 +2745,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 6.5
     },
     {
       "id": "2026_14_KC_CIN",
@@ -2563,7 +2759,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -1.5
     },
     {
       "id": "2026_14_ATL_CLE",
@@ -2576,7 +2773,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 3.5
     },
     {
       "id": "2026_14_TEN_DET",
@@ -2589,7 +2787,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 9.5
     },
     {
       "id": "2026_14_CHI_MIA",
@@ -2602,7 +2801,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -16.5
     },
     {
       "id": "2026_14_DEN_NYJ",
@@ -2615,7 +2815,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_14_IND_PHI",
@@ -2628,7 +2829,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 4.5
     },
     {
       "id": "2026_14_HOU_WAS",
@@ -2641,7 +2843,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -3.5
     },
     {
       "id": "2026_14_LAC_LV",
@@ -2654,7 +2857,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_14_NYG_SEA",
@@ -2667,7 +2871,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 7
     },
     {
       "id": "2026_14_LA_SF",
@@ -2680,7 +2885,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": 3.5
     },
     {
       "id": "2026_14_BUF_GB",
@@ -2693,7 +2899,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": -2.5
     },
     {
       "id": "2026_14_PIT_JAX",
@@ -2706,7 +2913,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": 6.5
     },
     {
       "id": "2026_15_SF_LAC",
@@ -2719,7 +2927,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_SEA_PHI",
@@ -2732,7 +2941,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_CHI_BUF",
@@ -2745,7 +2955,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_CIN_CAR",
@@ -2758,7 +2969,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_MIA_GB",
@@ -2771,7 +2983,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_JAX_HOU",
@@ -2784,7 +2997,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_15_CLE_NYG",
@@ -2797,7 +3011,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_BAL_PIT",
@@ -2810,7 +3025,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_15_NO_TB",
@@ -2823,7 +3039,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_15_IND_TEN",
@@ -2836,7 +3053,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_15_ATL_WAS",
@@ -2849,7 +3067,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_NYJ_ARI",
@@ -2862,7 +3081,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_DAL_LA",
@@ -2875,7 +3095,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_15_DEN_LV",
@@ -2888,7 +3109,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_15_DET_MIN",
@@ -2901,7 +3123,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_15_NE_KC",
@@ -2914,7 +3137,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_HOU_PHI",
@@ -2927,7 +3151,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_GB_CHI",
@@ -2940,7 +3165,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_16_BUF_DEN",
@@ -2953,7 +3179,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_LA_SEA",
@@ -2966,7 +3193,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_16_TB_ATL",
@@ -2979,7 +3207,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_16_CLE_BAL",
@@ -2992,7 +3221,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_16_CIN_IND",
@@ -3005,7 +3235,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_LAC_MIA",
@@ -3018,7 +3249,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_WAS_MIN",
@@ -3031,7 +3263,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_ARI_NO",
@@ -3044,7 +3277,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_NE_NYJ",
@@ -3057,7 +3291,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_16_CAR_PIT",
@@ -3070,7 +3305,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_TEN_LV",
@@ -3083,7 +3319,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_SF_KC",
@@ -3096,7 +3333,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_JAX_DAL",
@@ -3109,7 +3347,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_16_NYG_DET",
@@ -3122,7 +3361,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_BAL_CIN",
@@ -3135,7 +3375,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_17_NO_ATL",
@@ -3148,7 +3389,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_17_SEA_CAR",
@@ -3161,7 +3403,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_IND_CLE",
@@ -3174,7 +3417,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_NYG_DAL",
@@ -3187,7 +3431,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_17_WAS_JAX",
@@ -3200,7 +3445,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_KC_LAC",
@@ -3213,7 +3459,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_17_BUF_MIA",
@@ -3226,7 +3473,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_17_DEN_NE",
@@ -3239,7 +3487,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_MIN_NYJ",
@@ -3252,7 +3501,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_LA_TB",
@@ -3265,7 +3515,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_PIT_TEN",
@@ -3278,7 +3529,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_LV_ARI",
@@ -3291,7 +3543,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_DET_CHI",
@@ -3304,7 +3557,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_17_PHI_SF",
@@ -3317,7 +3571,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_17_HOU_GB",
@@ -3330,7 +3585,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": false
+      "divGame": false,
+      "spread": null
     },
     {
       "id": "2026_18_SF_ARI",
@@ -3343,7 +3599,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_PIT_BAL",
@@ -3356,7 +3613,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_NYJ_BUF",
@@ -3369,7 +3627,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_ATL_CAR",
@@ -3382,7 +3641,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_CLE_CIN",
@@ -3395,7 +3655,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_LAC_DEN",
@@ -3408,7 +3669,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_DET_GB",
@@ -3421,7 +3683,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_TEN_HOU",
@@ -3434,7 +3697,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_JAX_IND",
@@ -3447,7 +3711,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_LV_KC",
@@ -3460,7 +3725,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_SEA_LA",
@@ -3473,7 +3739,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_CHI_MIN",
@@ -3486,7 +3753,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_MIA_NE",
@@ -3499,7 +3767,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_TB_NO",
@@ -3512,7 +3781,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_PHI_NYG",
@@ -3525,7 +3795,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     },
     {
       "id": "2026_18_DAL_WAS",
@@ -3538,7 +3809,8 @@
       "awayScore": null,
       "homeScore": null,
       "overtime": false,
-      "divGame": true
+      "divGame": true,
+      "spread": null
     }
   ]
 }
