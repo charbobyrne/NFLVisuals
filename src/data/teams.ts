@@ -38,7 +38,7 @@ export const TEAMS: Team[] = [
   { id: 'TB', city: 'Tampa Bay', name: 'Buccaneers', conference: 'NFC', division: 'South', color: '#D50A0A' },
   // NFC West
   { id: 'ARI', city: 'Arizona', name: 'Cardinals', conference: 'NFC', division: 'West', color: '#97233F' },
-  { id: 'LAR', city: 'Los Angeles', name: 'Rams', conference: 'NFC', division: 'West', color: '#003594' },
+  { id: 'LA', city: 'Los Angeles', name: 'Rams', conference: 'NFC', division: 'West', color: '#003594' },
   { id: 'SF', city: 'San Francisco', name: '49ers', conference: 'NFC', division: 'West', color: '#AA0000' },
   { id: 'SEA', city: 'Seattle', name: 'Seahawks', conference: 'NFC', division: 'West', color: '#002244' },
 ]
