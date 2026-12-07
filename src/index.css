@@ -685,3 +685,91 @@ table.st.gd-linescore { width: auto; min-width: 420px; }
 .qf-bar span { display: block; height: 100%; background: rgba(59, 130, 246, 0.6); border-radius: 2px; }
 .qf-row.lead .qf-bar span { background: var(--gold); }
 @media (max-width: 1400px) { .qf-heroes { grid-template-columns: repeat(3, 1fr); } .qf-boards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* ---------- phones (iPhone and other small screens) ----------
+   Everything below applies only at 640px wide or less, so the desktop
+   layout is untouched. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+@media (max-width: 640px) {
+  .app { padding: 0.5rem 0.6rem 1.5rem; padding-left: max(0.6rem, env(safe-area-inset-left)); padding-right: max(0.6rem, env(safe-area-inset-right)); }
+  body { overflow-x: hidden; }
+
+  /* header + tabs: tabs become one swipeable row that sticks to the top */
+  .app-header { gap: 0.15rem 0.6rem; margin-bottom: 0.5rem; }
+  .app-header h1 { font-size: 1.35rem; }
+  .subtitle { font-size: 0.8rem; flex-basis: 100%; }
+  .tabs {
+    position: sticky; top: 0; z-index: 30; background: var(--bg);
+    overflow-x: auto; flex-wrap: nowrap; scrollbar-width: none; margin: 0 -0.6rem 0.9rem; padding: 0 0.6rem;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { white-space: nowrap; flex: none; padding: 0.65rem 0.7rem; font-size: 0.9rem; }
+
+  /* data status bar */
+  .data-status { position: static; font-size: 0.72rem; gap: 0.2rem 0.4rem; padding: 0.4rem 0.6rem; }
+  .data-status .sep { display: none; }
+
+  /* general */
+  .panel { padding: 0.7rem; border-radius: 9px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .btn-row { flex-wrap: wrap; }
+  .picker-head { flex-wrap: wrap; gap: 0.4rem; }
+  .seg { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg button { white-space: nowrap; flex: none; }
+  input, select, textarea { font-size: 16px; } /* stops iOS zooming in on focus */
+  button { min-height: 32px; }
+  .icon-btn { min-width: 36px; }
+
+  /* standings & picks */
+  .dash-col { padding: 0.6rem; }
+  .gp-side { padding: 0.6rem 0.5rem; gap: 0.35rem; }
+  .division-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .today-head .btn-row { margin-left: 0; }
+
+  /* clinching: table scrolls sideways inside its panel */
+  .clinch-table { font-size: 0.8rem; }
+  .clinch-table td { white-space: nowrap; }
+  .clinch-table th, .clinch-table td { padding: 0.4rem 0.3rem; }
+
+  /* game day */
+  .gd-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.6rem; padding: 0.8rem; }
+  .gd-hero-mid { grid-column: 1 / -1; grid-row: 1; min-width: 0; }
+  .gd-hero-side { gap: 0.4rem; min-width: 0; }
+  .gd-hero-name { font-size: 0.95rem; }
+  .gd-hero-side > .team-logo { width: 38px !important; height: 38px !important; }
+  .gd-hero-side > div { min-width: 0; }
+  .gd-hero-side .muted.small { font-size: 0.7rem; line-height: 1.3; }
+  .gd-hero-score { font-size: 2rem; margin: 0 0.25rem; }
+  table.st.gd-linescore { min-width: 0; }
+  .gd-main { scroll-margin-top: 56px; }
+
+  /* interactive bracket: board scrolls sideways, controls wrap */
+  .ib-board { min-height: 0; scroll-snap-type: x proximity; }
+  .ib-col { scroll-snap-align: start; }
+  .ib-conf-labels .afc { padding-left: 0; }
+  .ib-conf-labels .nfc { padding-right: 0; }
+
+  /* fantasy */
+  .fantasy { grid-template-columns: minmax(0, 1fr); }
+  .ff-search { min-width: 0; }
+  .nr-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .nr-grid { grid-template-columns: minmax(0, 1fr); }
+  .nr-scorer-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+  /* pick'em */
+  .pk-grid { grid-template-columns: minmax(0, 1fr); }
+  .pk-card { padding: 0.7rem; }
+  .pk-sides { gap: 0.45rem; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .pk-team { min-width: 0; gap: 0.4rem; }
+  .pk-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  .pk-side { padding: 0.55rem; }
+  .pk-name { font-size: 0.95rem; }
+  .pk-score { font-size: 1.35rem; }
+  .pk-inj-grid { grid-template-columns: minmax(0, 1fr); }
+  .pk-lines { flex-wrap: wrap; gap: 0.3rem 0.75rem; }
+
+  /* nfl facts */
+  .qf-heroes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qf-boards { grid-template-columns: minmax(0, 1fr); }
+  .qf-groups { width: auto; }
+}

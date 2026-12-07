@@ -616,6 +616,13 @@ export function GameDayView({ season }: { season: SeasonData }) {
   const board = usePolling(fetchScoreboard, scoreboardInterval)
   const [picks] = useLocalStorage<Record<string, string>>(`nflv.pickem.${season.season}`, {})
   const [selected, setSelected] = useState<string | null>(null)
+  // On phones the game list sits above the details, so jump down to the game that was tapped.
+  const pickGame = (id: string) => {
+    setSelected(id)
+    if (window.matchMedia('(max-width: 1100px)').matches) {
+      requestAnimationFrame(() => document.querySelector('.gd-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+    }
+  }
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
@@ -683,7 +690,7 @@ export function GameDayView({ season }: { season: SeasonData }) {
                   <div key={label}>
                     <div className="round-title gd-group">{label}</div>
                     {list.map((g) => (
-                      <GameRow key={g.id} g={g} selected={g.id === current?.id} pick={pickFor(g)} onClick={() => setSelected(g.id)} />
+                      <GameRow key={g.id} g={g} selected={g.id === current?.id} pick={pickFor(g)} onClick={() => pickGame(g.id)} />
                     ))}
                   </div>
                 ),
