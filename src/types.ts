@@ -160,3 +160,124 @@ export interface FantasyData {
   allowed: Record<string, Partial<Record<FantasyPos, { pts: number; rank: number }>>>
   news: { headline: string; description: string; link: string; published: string; teams: string[] }[]
 }
+
+// ---- Season leaders (NFL Facts tab) ----
+
+interface LeaderBase {
+  id: string
+  name: string
+  team: string
+  pos: string
+  /** Games played. */
+  g: number
+  img?: string
+}
+
+export interface QbLeader extends LeaderBase {
+  rating: number
+  cmp: number
+  att: number
+  pct: number
+  yds: number
+  ypg: number
+  ypa: number
+  td: number
+  int: number
+  sk: number
+  long40: number
+  epa: number
+  rushYds: number
+  rushTd: number
+  fpts: number
+}
+
+export interface RbLeader extends LeaderBase {
+  car: number
+  yds: number
+  ypg: number
+  ypc: number
+  td: number
+  fd: number
+  long20: number
+  rec: number
+  recYds: number
+  recTd: number
+  scrim: number
+  fum: number
+  fpts: number
+}
+
+export interface RecLeader extends LeaderBase {
+  rec: number
+  tgt: number
+  catchPct: number
+  yds: number
+  ypg: number
+  ypr: number
+  td: number
+  yac: number
+  fd: number
+  long20: number
+  tgtShare: number
+  fpts: number
+}
+
+export interface DefLeader extends LeaderBase {
+  tkl: number
+  solo: number
+  tfl: number
+  sacks: number
+  qbHits: number
+  int: number
+  pd: number
+  ff: number
+  fr: number
+  td: number
+  impact: number
+}
+
+export interface KLeader extends LeaderBase {
+  fgm: number
+  fga: number
+  fgMiss: number
+  fgPct: number
+  long: number
+  m40: number
+  m50: number
+  xpm: number
+  xpa: number
+  xpMiss: number
+  gw: number
+  pts: number
+}
+
+export interface TeamExtra {
+  games: number
+  sacks: number
+  sacksAllowed: number
+  ints: number
+  fumRec: number
+  takeaways: number
+  giveaways: number
+  defTds: number
+  fgMade: number
+  fgAtt: number
+  fgMissed: number
+  fgLong: number
+  xpMade: number
+  xpAtt: number
+  penalties: number
+  penaltyYds: number
+}
+
+export interface LeadersData {
+  season: number
+  throughWeek: number
+  qb: QbLeader[]
+  rb: RbLeader[]
+  wr: RecLeader[]
+  te: RecLeader[]
+  def: DefLeader[]
+  k: KLeader[]
+  teams: Record<string, TeamExtra>
+}

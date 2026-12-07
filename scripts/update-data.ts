@@ -5,6 +5,7 @@
 //   history.json    last 5 seasons per team + head-to-head games (nflverse games.csv)
 //   teamstats.json  offense/defense averages + ranks, this & last season (nflverse stats_team_week)
 //   injuries.json   latest injury report per team                (nflverse injuries + player stats)
+//   leaders.json    season leaders by position + team sacks/kicking (nflverse stats)
 //   fantasy.json    top fantasy players, projections, outlooks, news (ESPN fantasy + nflverse)
 //
 // Runs before `npm run dev` / `npm run build`, from the site's "Update data"
@@ -19,6 +20,7 @@ import type { Game } from '../src/types.ts'
 import { buildFantasy } from './build/fantasy.ts'
 import { buildHistory } from './build/history.ts'
 import { buildInjuries, keyPlayers } from './build/injuries.ts'
+import { buildLeaders } from './build/leaders.ts'
 import { buildTeamStats } from './build/teamStats.ts'
 
 const GEN_DIR = join(dirname(fileURLToPath(import.meta.url)), '..', 'src', 'data', 'generated')
@@ -84,6 +86,12 @@ async function main() {
     const inj = buildInjuries(injuryRows, keyPlayers(playerWeekCur, year), year, week)
     await write('injuries.json', inj)
     log(`injuries: week ${inj.week} report`)
+  })
+
+  await step('leaders', async () => {
+    const l = buildLeaders(playerWeekCur, teamWeekCur, year)
+    await write('leaders.json', l)
+    log(`leaders through week ${l.throughWeek}: ${l.qb.length} QB, ${l.def.length} defenders, ${l.k.length} K`)
   })
 
   await step('fantasy', async () => {

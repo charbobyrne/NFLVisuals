@@ -16,7 +16,7 @@ Then open http://localhost:5173.
 ```
 src/
   data/teams.ts          # loads generated team info (nflverse colors + logos)
-  data/generated/        # season, teams, history, teamstats, injuries, fantasy JSON
+  data/generated/        # season, teams, history, teamstats, injuries, leaders, fantasy JSON
                          # (all built by `npm run update-data`, see scripts/)
   lib/nflverse.ts        # CSV loading (shared by the script and the Update data button)
   lib/standings.ts       # records (overall/div/conf), NFL tiebreakers, playoff seeds
@@ -42,4 +42,5 @@ src/
 - [x] Past 5 seasons of team history + head-to-head (lightweight)
 - [x] Fantasy tab: projections, start/sit, matchups, ESPN outlooks, byes, news
 - [x] Pick'em tab: spreads, moneylines, favorites, matchup notes, injuries
+- [x] NFL Facts tab: quick facts, sortable team & position leader tables (QB/RB/WR/TE/defense/kickers)
 - [ ] Shareable predictions (URL state)

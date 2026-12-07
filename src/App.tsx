@@ -4,6 +4,7 @@ import { BracketView } from './components/BracketView'
 import { ClinchingView } from './components/ClinchingView'
 import { ConferenceStandings } from './components/ConferenceStandings'
 import { DataStatus } from './components/DataStatus'
+import { FactsView } from './components/FactsView'
 import { FantasyView } from './components/FantasyView'
 import { GamePicker } from './components/GamePicker'
 import { PickemView } from './components/PickemView'
@@ -50,6 +51,7 @@ const TABS = [
   { id: 'bracket', label: 'Bracket' },
   { id: 'fantasy', label: 'Fantasy' },
   { id: 'pickem', label: 'Pick’em' },
+  { id: 'facts', label: 'NFL Facts' },
 ] as const
 type TabId = (typeof TABS)[number]['id'] | 'about'
 
@@ -64,7 +66,13 @@ function useHashTab(): [TabId, (t: TabId) => void] {
     window.addEventListener('hashchange', onHash)
     return () => window.removeEventListener('hashchange', onHash)
   }, [])
-  return [tab, (t) => (location.hash = t)]
+  return [
+    tab,
+    (t) => {
+      setTab(t)
+      location.hash = t
+    },
+  ]
 }
 
 type CustomSeeds = Record<Conference, string[] | null>
@@ -228,6 +236,7 @@ function App() {
             <BracketView seeds={seeds} games={games} picks={bracketPicks} setPicks={setBracketPicks} locked={!seedingFinal} />
           )}
           {tab === 'fantasy' && <FantasyView games={season.games} />}
+          {tab === 'facts' && <FactsView games={season.games} />}
           {tab === 'pickem' && (
             <PickemView
               season={season.season}

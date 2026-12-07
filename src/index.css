@@ -438,3 +438,53 @@ a { color: #93c5fd; }
 }
 .ff-verdict.PLAYED { background: transparent; color: var(--muted); border: 1px dashed var(--border); }
 .ff-actual { font-size: 0.68rem; font-weight: 600; color: var(--green); }
+
+/* ---------- sortable tables ---------- */
+.st-bar { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.6rem; }
+.st-caption { flex: 1; }
+.st-search {
+  margin-left: auto; background: var(--panel-2); color: var(--text-h); border: 1px solid var(--border);
+  border-radius: 6px; padding: 0.35rem 0.6rem; font: inherit; font-size: 0.85rem; width: 15rem;
+}
+.st-scroll { overflow-x: auto; }
+table.st { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.st th, .st td { padding: 0.35rem 0.55rem; text-align: right; white-space: nowrap; border-bottom: 1px solid var(--border); }
+.st th {
+  position: sticky; top: 0; background: var(--panel); color: var(--muted); font-size: 0.72rem;
+  text-transform: uppercase; letter-spacing: 0.04em; font-weight: 600; user-select: none;
+}
+.st th.sortable { cursor: pointer; }
+.st th.sortable:hover { color: var(--text-h); }
+.st th.sorted { color: var(--text-h); }
+.st td.sorted { background: rgba(59, 130, 246, 0.12); color: var(--text-h); font-weight: 700; }
+.st .left { text-align: left; }
+.st .st-rank { width: 2rem; color: var(--muted); text-align: right; }
+.st tbody tr:hover td { background: var(--panel-2); }
+.st tbody tr:hover td.sorted { background: rgba(59, 130, 246, 0.2); }
+.st-arrow { margin-left: 0.25rem; font-size: 0.6rem; }
+.st-more { margin-top: 0.6rem; }
+
+/* ---------- NFL facts ---------- */
+.fx-toolbar p { margin: 0.6rem 0 0; }
+.fx-nav { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.fx-pill {
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+  border-radius: 999px; padding: 0.3rem 0.8rem; font-size: 0.85rem;
+}
+.fx-pill.on { background: var(--accent); border-color: var(--accent); color: white; }
+.fx-player { display: inline-flex; align-items: center; gap: 0.45rem; }
+.fx-head { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; background: var(--panel-2); }
+.fx-pname { color: var(--text-h); font-weight: 600; }
+.fx-chip { font-size: 0.75rem; opacity: 0.85; }
+.fx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0.75rem; }
+.fx-card { background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.8rem; }
+.fx-top { display: flex; align-items: center; gap: 0.5rem; margin: 0.45rem 0 0.35rem; }
+.fx-top-who { flex: 1; min-width: 0; }
+.fx-top .fx-head { width: 34px; height: 34px; }
+.fx-top-val { font-size: 1.35rem; font-weight: 800; color: var(--gold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fx-row { display: flex; align-items: center; gap: 0.5rem; font-size: 0.82rem; padding: 0.15rem 0; border-top: 1px solid var(--border); }
+.fx-row-who { flex: 1; min-width: 0; }
+.fx-row .fx-head { width: 20px; height: 20px; }
+.fx-row-val { color: var(--text-h); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fx-note { margin-top: 0.3rem; }
+.fx-game { display: inline-flex; align-items: center; gap: 0.3rem; color: var(--text-h); font-weight: 600; }
