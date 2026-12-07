@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AboutPage } from './components/AboutPage'
 import { ClinchingView } from './components/ClinchingView'
 import { ConferenceStandings } from './components/ConferenceStandings'
-import { DataStatus } from './components/DataStatus'
 import { FactsView } from './components/FactsView'
 import { FantasyView } from './components/FantasyView'
 import { GameDayView } from './components/GameDayView'
@@ -16,7 +15,6 @@ import bundledSeason from './data/generated/season.json'
 import { TEAM_BY_ID, TEAMS } from './data/teams'
 import type { BracketPicks } from './lib/bracket'
 import { computeClinching } from './lib/clinching'
-import { fetchSeason } from './lib/nflverse'
 import { teamRatings } from './lib/ratings'
 import {
   applyPicks,
@@ -24,7 +22,6 @@ import {
   conferenceRanking,
   currentWeek,
   isFinal,
-  lastCompletedWeek,
   regularSeasonWeeks,
 } from './lib/standings'
 import { OpenTeamContext } from './lib/teamPanel'
@@ -32,18 +29,14 @@ import { useLocalStorage } from './lib/useLocalStorage'
 import { useSeasonSim } from './lib/useSeasonSim'
 import type { Conference, GamePick, GamePicks, PlayoffSeed, SeasonData } from './types'
 
-const SEASON_CACHE = 'nflv.seasonCache'
+/** Season data baked into this build (the site rebuilds itself on a schedule). */
+const SEASON = bundledSeason as SeasonData
 
-/** Bundled data, or newer data saved by the "Update data" button. */
-function initialSeason(): SeasonData {
-  const bundled = bundledSeason as SeasonData
-  try {
-    const cached = JSON.parse(localStorage.getItem(SEASON_CACHE) ?? 'null') as SeasonData | null
-    if (cached && cached.season >= bundled.season && cached.fetchedAt > bundled.fetchedAt) return cached
-  } catch {
-    /* ignore bad cache */
-  }
-  return bundled
+// Clear data saved by the old "Update data" button so it can't linger on devices.
+try {
+  localStorage.removeItem('nflv.seasonCache')
+} catch {
+  /* storage unavailable */
 }
 
 const TABS = [
@@ -81,7 +74,7 @@ type CustomSeeds = Record<Conference, string[] | null>
 
 function App() {
   const [tab, setTab] = useHashTab()
-  const [season, setSeason] = useState<SeasonData>(initialSeason)
+  const season = SEASON
   const [picks, setPicks] = useLocalStorage<GamePicks>(`nflv.picks.${season.season}`, {})
   const [bracketPicks, setBracketPicks] = useLocalStorage<BracketPicks>(`nflv.bracket.${season.season}`, {})
   const [customSeeds, setCustomSeeds] = useLocalStorage<CustomSeeds>(`nflv.seeds.${season.season}`, {
@@ -132,26 +125,6 @@ function App() {
   }
   const isCustom = !!(customSeeds.AFC || customSeeds.NFC)
 
-  const updateData = async () => {
-    // Dev server: rebuild every dataset (scores, stats, injuries, fantasy); Vite reloads the page.
-    if (import.meta.env.DEV) {
-      try {
-        const res = await fetch('/__nflv/update-data', { method: 'POST' })
-        if (res.ok && (await res.json()).ok) {
-          localStorage.removeItem(SEASON_CACHE)
-          return
-        }
-      } catch {
-        /* dev endpoint unavailable: fall through */
-      }
-    }
-    // Static site: refresh scores straight from nflverse in the browser.
-    const fresh = await fetchSeason()
-    setSeason(fresh)
-    localStorage.setItem(SEASON_CACHE, JSON.stringify(fresh))
-  }
-
-  const finalGames = season.games.filter(isFinal).length
   const pickCount = games.filter((g) => g.picked).length
   const seedingFinal = games.filter((g) => g.gameType === 'REG').every(isFinal)
 
@@ -166,12 +139,6 @@ function App() {
 
   return (
     <OpenTeamContext.Provider value={setOpenTeam}>
-      <DataStatus
-        data={season}
-        completedWeek={lastCompletedWeek(season.games)}
-        finalGames={finalGames}
-        onUpdate={updateData}
-      />
       <div className="app">
         <header className="app-header">
           <h1>NFL Visuals</h1>

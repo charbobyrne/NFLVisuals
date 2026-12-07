@@ -1,6 +1,6 @@
-// Loading NFL data from nflverse. Shared by the browser ("Update data" button)
-// and scripts/update-data.ts (run by Node with type stripping), so this file
-// must only use erasable TypeScript and type-only imports.
+// Loading NFL data from nflverse, used by scripts/update-data.ts (run by Node
+// with type stripping), so this file must only use erasable TypeScript and
+// type-only imports.
 
 import type { Game, GameType, SeasonData, Team } from '../types'
 

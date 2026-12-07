@@ -1,3 +1,9 @@
+import bundledSeason from '../data/generated/season.json'
+import { dateTimeCT } from '../lib/time'
+import type { SeasonData } from '../types'
+
+const SEASON = bundledSeason as SeasonData
+
 const SOURCES = [
   {
     label: 'Team names, colors & logos',
@@ -109,8 +115,8 @@ export function AboutPage() {
       </ul>
 
       <p className="muted small">
-        Data is pulled by <code>npm run update-data</code> (or the Update data button); the banner at the top of every
-        page shows when it was last refreshed. Betting lines are shown for information only. Thanks to the nflverse
+        Data is pulled by <code>npm run update-data</code>, which the site runs on its own every few hours (every 30
+        minutes during games); Game Day scores come live from ESPN. Last refreshed {dateTimeCT(SEASON.fetchedAt)}. Betting lines are shown for information only. Thanks to the nflverse
         project for making NFL data openly available.
       </p>
     </section>

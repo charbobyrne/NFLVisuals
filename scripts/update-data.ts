@@ -8,8 +8,8 @@
 //   leaders.json    season leaders by position + team sacks/kicking (nflverse stats)
 //   fantasy.json    top fantasy players, projections, outlooks, news (ESPN fantasy + nflverse)
 //
-// Runs before `npm run dev` / `npm run build`, from the site's "Update data"
-// button while developing, or by hand:  npm run update-data
+// Runs before `npm run dev` / `npm run build` (including the scheduled GitHub
+// Actions rebuild), or by hand:  npm run update-data
 // Each dataset is built independently; if one source fails, its old file stays.
 
 import { mkdir, writeFile } from 'node:fs/promises'
