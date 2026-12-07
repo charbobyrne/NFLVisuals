@@ -1,13 +1,10 @@
 import { useEffect, useState } from 'react'
+import { dateTimeCT } from '../lib/time'
 import type { SeasonData } from '../types'
 
 const STALE_AFTER_HOURS = 24
 
-function formatTime(iso: string) {
-  return new Date(iso).toLocaleString(undefined, {
-    weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
-  })
-}
+const formatTime = (iso: string) => dateTimeCT(iso)
 
 function timeAgo(iso: string, now: number) {
   const mins = Math.round((now - new Date(iso).getTime()) / 60000)

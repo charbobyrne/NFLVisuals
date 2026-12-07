@@ -52,13 +52,14 @@ const FEATURES = [
   ['Standings & Picks', 'pick any game to see how the standings, playoff seeds and bracket change; randomize or simulate the “if the season ended today” bracket.'],
   ['Game Day', 'live scores, down & distance, last play, win probability, team stats, leaders, drives and box scores, plus the playoff picture if current scores hold.'],
   ['Clinching', 'who has clinched, who can clinch this week, what has to happen, and simulated odds of clinching in future weeks.'],
-  ['Bracket', 'pick your own playoff bracket from the live playoff field.'],
+  ['Interactive Bracket', 'the main bracket: click a team to pick it, drag teams to any later round (or the trophy) to advance them, drag teams in or out of the seeds, auto-fill with favorites or higher seeds, randomize a postseason, or simulate it 1,000 times. Seeds follow “if the season ended today.”'],
   ['Fantasy', 'top fantasy players with start/sit calls, matchups, projections, outlooks and news.'],
   ['Pick’em', 'spreads, moneylines, the favored team, matchup notes, history and significant injuries for every game.'],
   ['NFL Facts', 'quick facts and sortable rankings for teams, quarterbacks, running backs, receivers, tight ends, defenders and kickers.'],
 ]
 
 const METHODS = [
+  'All times are US Central (CST/CDT).',
   'Standings follow the official NFL tiebreaking procedures (head-to-head, division, common games, conference, strength of victory, strength of schedule).',
   'Win probabilities for simulations come from the Vegas spread when a line exists, otherwise from point-differential team ratings plus home field.',
   'Quarterbacks are ranked by the NFL passer rating formula; leader tables only include qualified players (minimums scale with games played).',

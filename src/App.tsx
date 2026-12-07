@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AboutPage } from './components/AboutPage'
-import { BracketView } from './components/BracketView'
 import { ClinchingView } from './components/ClinchingView'
 import { ConferenceStandings } from './components/ConferenceStandings'
 import { DataStatus } from './components/DataStatus'
 import { FactsView } from './components/FactsView'
 import { FantasyView } from './components/FantasyView'
 import { GameDayView } from './components/GameDayView'
+import { InteractiveBracket } from './components/InteractiveBracket'
 import { GamePicker } from './components/GamePicker'
 import { PickemView } from './components/PickemView'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
@@ -50,7 +50,7 @@ const TABS = [
   { id: 'standings', label: 'Standings & Picks' },
   { id: 'gameday', label: 'Game Day' },
   { id: 'clinching', label: 'Clinching' },
-  { id: 'bracket', label: 'Bracket' },
+  { id: 'bracket', label: 'Interactive Bracket' },
   { id: 'fantasy', label: 'Fantasy' },
   { id: 'pickem', label: 'Pick’em' },
   { id: 'facts', label: 'NFL Facts' },
@@ -235,7 +235,18 @@ function App() {
             />
           )}
           {tab === 'bracket' && (
-            <BracketView seeds={seeds} games={games} picks={bracketPicks} setPicks={setBracketPicks} locked={!seedingFinal} />
+            <InteractiveBracket
+              seeds={seeds}
+              ranking={ranking}
+              games={games}
+              ratings={ratings}
+              picks={bracketPicks}
+              setPicks={setBracketPicks}
+              seedingFinal={seedingFinal}
+              customSeeds={isCustom}
+              onSeedDrop={setSeed}
+              onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
+            />
           )}
           {tab === 'fantasy' && <FantasyView games={season.games} />}
           {tab === 'facts' && <FactsView games={season.games} />}

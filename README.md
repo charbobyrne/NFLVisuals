@@ -56,6 +56,8 @@ This is an independent, noncommercial portfolio project, not affiliated with the
 - [x] Past 5 seasons of team history + head-to-head (lightweight)
 - [x] Fantasy tab: projections, start/sit, matchups, ESPN outlooks, byes, news
 - [x] Pick'em tab: spreads, moneylines, favorites, matchup notes, injuries
+- [x] Interactive Bracket tab: click or drag teams to advance, drag seeds in/out, auto-fill (favorites / higher seeds), randomize, simulate 1,000x
+- [x] All times shown in US Central, 12-hour clock
 - [x] Game Day tab: live scores, situation, win-prob chart, team stats, leaders, drives, box score, playoff picture if scores hold
 - [x] NFL Facts tab: quick facts, sortable team & position leader tables (QB/RB/WR/TE/defense/kickers)
 - [ ] Shareable predictions (URL state)

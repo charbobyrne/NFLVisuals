@@ -177,3 +177,97 @@ export function playoffOdds(
     .map((o) => ({ ...o, divisional: o.divisional / n, confGame: o.confGame / n, superBowl: o.superBowl / n, champion: o.champion / n }))
     .sort((a, b) => b.champion - a.champion)
 }
+
+// ---------- editing helpers (Interactive Bracket) ----------
+
+export const ROUND_ORDER: Round[] = ['WC', 'DIV', 'CON', 'SB']
+export type AdvanceTarget = Round | 'CHAMP'
+
+/** Drop picks that no longer apply (their team isn't in that matchup any more). */
+export function prunePicks(seeds: Record<Conference, PlayoffSeed[]>, picks: BracketPicks, games: Game[]): BracketPicks {
+  const kept: BracketPicks = {}
+  // Rebuild round by round so a dropped early pick also clears what depended on it.
+  for (let i = 0; i < 4; i++) {
+    for (const m of allMatchups(buildBracket(seeds, kept, games))) {
+      const p = picks[m.slot]
+      if (!m.locked && p && [m.top, m.bottom].some((s) => s?.standing.team.id === p)) kept[m.slot] = p
+    }
+  }
+  return kept
+}
+
+export interface AdvanceResult {
+  picks: BracketPicks
+  /** False when the team stopped short of the target (a real result blocked it). */
+  complete: boolean
+  /** Other open games that were filled in (via `fill`) so later rounds could form. */
+  autoFilled: number
+}
+
+/**
+ * Move `teamId` forward until it plays in round `target` (or wins it all for
+ * 'CHAMP'), picking it to win every game on the way. The Divisional round
+ * re-seeds, so it can't form until every Wild Card game in that conference has
+ * a winner; open games blocking the way are decided by `fill` (e.g. the favorite).
+ * Returns null when the team can't move at all.
+ */
+export function advanceTeam(
+  seeds: Record<Conference, PlayoffSeed[]>,
+  picks: BracketPicks,
+  games: Game[],
+  teamId: string,
+  target: AdvanceTarget,
+  fill?: (m: Matchup) => string,
+): AdvanceResult | null {
+  const goal = target === 'CHAMP' ? 4 : ROUND_ORDER.indexOf(target)
+  let next = { ...picks }
+  let moved = false
+  let autoFilled = 0
+  const done = (complete: boolean) => ({ picks: prunePicks(seeds, next, games), complete, autoFilled })
+  for (let step = 0; step < 12; step++) {
+    const b = buildBracket(seeds, next, games)
+    const all = allMatchups(b)
+    const mine = all.filter((m) => m.top?.standing.team.id === teamId || m.bottom?.standing.team.id === teamId)
+    if (!mine.length) return null
+    const furthest = mine.reduce((a, m) => (ROUND_ORDER.indexOf(m.round) > ROUND_ORDER.indexOf(a.round) ? m : a))
+    const at = ROUND_ORDER.indexOf(furthest.round)
+    const wonIt = furthest.winner?.standing.team.id === teamId
+    if (at >= goal || (wonIt && at + 1 >= goal)) return done(true)
+    const waiting = wonIt || !furthest.top || !furthest.bottom
+    if (waiting) {
+      // The next game isn't set yet (re-seeding / opponent TBD): decide the other open
+      // games it depends on: this conference's earlier rounds, plus the other
+      // conference when heading to the Super Bowl.
+      const conf = furthest.slot.slice(0, 3)
+      const blocking = (m: Matchup) =>
+        m.round !== 'SB' &&
+        ROUND_ORDER.indexOf(m.round) < goal &&
+        (m.slot.startsWith(conf) || goal >= 3) &&
+        m.top?.standing.team.id !== teamId &&
+        m.bottom?.standing.team.id !== teamId
+      const open = all.filter((m) => blocking(m) && m.top && m.bottom && !m.winner && !m.locked)
+      if (!open.length || !fill) return moved || autoFilled ? done(false) : null
+      for (const m of open) next = { ...next, [m.slot]: fill(m) }
+      autoFilled += open.length
+      continue
+    }
+    if (furthest.locked) return moved ? done(false) : null
+    next = { ...next, [furthest.slot]: teamId }
+    moved = true
+  }
+  return done(true)
+}
+
+/** Picks where the stronger team (by rating, with home field) wins every undecided game. */
+export function favoritePicks(seeds: Record<Conference, PlayoffSeed[]>, ratings: Map<string, number>, games: Game[]): BracketPicks {
+  const picks: BracketPicks = {}
+  for (let round = 0; round < 4; round++) {
+    for (const m of allMatchups(buildBracket(seeds, picks, games))) {
+      if (!m.top || !m.bottom || m.winner) continue
+      const a = m.top.standing.team.id
+      const b = m.bottom.standing.team.id
+      picks[m.slot] = matchupProb(a, b, ratings, m.round === 'SB') >= 0.5 ? a : b
+    }
+  }
+  return picks
+}

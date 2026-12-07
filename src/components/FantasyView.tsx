@@ -6,6 +6,7 @@ import { isFinal } from '../lib/standings'
 import type { FantasyPlayer, FantasyPos, Game } from '../types'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
+import { dateCT, timeCT } from '../lib/time'
 
 const POSITIONS: (FantasyPos | 'ALL')[] = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DST']
 
@@ -338,7 +339,7 @@ export function FantasyView({ games }: Props) {
                   ))}
                   <span>{n.headline}</span>
                 </div>
-                <div className="muted small">{new Date(n.published).toLocaleString(undefined, { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })}</div>
+                <div className="muted small">{dateCT(n.published, { month: 'short', day: 'numeric' })} · {timeCT(n.published)}</div>
               </a>
             ))}
           </div>

@@ -12,6 +12,7 @@ import {
 } from '../lib/espnLive'
 import { matchupNotes, profileLine } from '../lib/matchup'
 import { applyPicks, computeStandings, formatWLT, isFinal, playoffSeeds } from '../lib/standings'
+import { dayTimeCT } from '../lib/time'
 import { usePolling } from '../lib/usePolling'
 import { useLocalStorage } from '../lib/useLocalStorage'
 import type { Conference, Game, GamePicks, SeasonData, Team } from '../types'
@@ -35,8 +36,7 @@ function vivid(t: Team | undefined) {
   return lum(t.color) < 0.12 && lum(t.color2) > lum(t.color) ? t.color2 : t.color
 }
 
-const kickoffText = (iso: string) =>
-  new Date(iso).toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' })
+const kickoffText = (iso: string) => dayTimeCT(iso)
 
 function agoText(ms: number | null, now: number) {
   if (!ms) return 'never'

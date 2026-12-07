@@ -12,6 +12,7 @@ import {
   teamStats,
 } from '../lib/matchup'
 import { formatWLT, isFinal, type Standings } from '../lib/standings'
+import { kickoffCT } from '../lib/time'
 import { useLocalStorage } from '../lib/useLocalStorage'
 import type { Game, InjuryEntry } from '../types'
 import { TeamChip } from './TeamChip'
@@ -29,10 +30,6 @@ type PickemPicks = Record<string, string> // game id -> team id
 
 const pctText = (p: number) => `${Math.round(p * 100)}%`
 
-function kickoff(g: Game) {
-  const d = new Date(`${g.gameday}T12:00:00`)
-  return `${d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${g.gametime} ET`
-}
 
 function spreadText(g: Game) {
   if (g.spread == null) return 'No line'
@@ -150,7 +147,7 @@ function GameCard({
   return (
     <article className={`pk-card ${final ? 'final' : ''}`}>
       <header className="pk-head">
-        <span>{kickoff(g)}</span>
+        <span>{kickoffCT(g)}</span>
         <span className="pk-lines">
           <b>{spreadText(g)}</b>
           {g.total != null && <span>O/U {g.total}</span>}

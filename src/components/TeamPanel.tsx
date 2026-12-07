@@ -5,6 +5,7 @@ import { conferenceRanking, formatWLT, isFinal, type Standings } from '../lib/st
 import type { Game, GamePick, GamePicks } from '../types'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
+import { dateCT, kickoffCT, kickoffDate, timeCT } from '../lib/time'
 
 interface Props {
   teamId: string
@@ -16,9 +17,7 @@ interface Props {
   clinch: Map<string, TeamClinch>
 }
 
-function shortDate(g: Game) {
-  return new Date(`${g.gameday}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
-}
+const shortDate = (g: Game) => dateCT(kickoffDate(g), { month: 'short', day: 'numeric' })
 
 /** Slide-in panel: a team's remaining schedule (with W/L/T picks) and results so far. */
 export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, clinch }: Props) {
@@ -101,7 +100,10 @@ export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, cl
             return (
               <div key={g.id} className="tp-game">
                 <span className="tp-week">Wk {g.week}</span>
-                <span className="tp-date">{shortDate(g)}</span>
+                <span className="tp-date" title={kickoffCT(g)}>
+                  {shortDate(g)}
+                  <span className="tp-time">{timeCT(kickoffDate(g), false)}</span>
+                </span>
                 <span className={`ha ${home ? 'home' : 'away'}`}>{home ? 'HOME' : 'AWAY'}</span>
                 <span className="tp-vs">{home ? 'vs' : '@'}</span>
                 <TeamChip teamId={opp} label="name" size={22} />
