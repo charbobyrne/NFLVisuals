@@ -1201,3 +1201,12 @@ body::before {
   .tabs { top: var(--safe-top); }
   .gd-main, .gd-list { scroll-margin-top: calc(56px + var(--safe-top)); }
 }
+/* iOS draws a soft blur a little below the status bar in home-screen apps:
+   leave extra room so the title and the stuck tab bar stay sharp. */
+@supports (padding-top: env(safe-area-inset-top)) {
+  @media (max-width: 640px) {
+    .app { padding-top: calc(var(--safe-top) + 1.25rem); }
+    body::before { height: calc(var(--safe-top) + min(var(--safe-top), 0.5rem)); }
+    .tabs { top: calc(var(--safe-top) + min(var(--safe-top), 0.5rem)); }
+  }
+}
