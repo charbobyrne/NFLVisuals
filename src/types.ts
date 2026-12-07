@@ -1,3 +1,5 @@
+import type { NewsItem } from './lib/espnNews'
+
 export type Conference = 'AFC' | 'NFC'
 export type Division = 'East' | 'North' | 'South' | 'West'
 
@@ -158,7 +160,7 @@ export interface FantasyData {
   players: FantasyPlayer[]
   /** Avg PPR points each defense allows to a position, with rank (1 = allows the most = best matchup). */
   allowed: Record<string, Partial<Record<FantasyPos, { pts: number; rank: number }>>>
-  news: { headline: string; description: string; link: string; published: string; teams: string[] }[]
+  news: NewsItem[]
 }
 
 // ---- Season leaders (NFL Facts tab) ----

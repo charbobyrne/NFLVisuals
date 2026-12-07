@@ -33,7 +33,7 @@ const SOURCES = [
     label: 'Fantasy projections, analyst outlooks & headlines',
     name: 'ESPN Fantasy / ESPN.com (public feeds)',
     href: 'https://fantasy.espn.com/football/',
-    used: 'Fantasy',
+    used: 'Fantasy (player data at build time; news refreshed live in your browser every 10 minutes)',
   },
   {
     label: 'Live scores, play-by-play, box scores & win probability',
@@ -53,9 +53,9 @@ const FEATURES = [
   ['Game Day', 'live scores, down & distance, last play, win probability, team stats, leaders, drives and box scores, plus the playoff picture if current scores hold.'],
   ['Clinching', 'who has clinched, who can clinch this week, what has to happen, and simulated odds of clinching in future weeks.'],
   ['Interactive Bracket', 'the main bracket: click a team to pick it, drag teams to any later round (or the trophy) to advance them, drag teams in or out of the seeds, auto-fill with favorites or higher seeds, randomize a postseason, or simulate it 1,000 times. Seeds follow “if the season ended today.”'],
-  ['Fantasy', 'top fantasy players with start/sit calls, matchups, projections, outlooks and news.'],
+  ['Fantasy', 'top fantasy players with start/sit calls, matchups, projections and outlooks, plus a live news roundup sorted into injuries, big performances, game recaps, highlights & top plays, fantasy advice and league news.'],
   ['Pick’em', 'spreads, moneylines, the favored team, matchup notes, history and significant injuries for every game.'],
-  ['NFL Facts', 'quick facts and sortable rankings for teams, quarterbacks, running backs, receivers, tight ends, defenders and kickers.'],
+  ['NFL Facts', 'season leaders at a glance, grouped leaderboards, and sortable rankings for teams, quarterbacks, running backs, receivers, tight ends, defenders and kickers.'],
 ]
 
 const METHODS = [

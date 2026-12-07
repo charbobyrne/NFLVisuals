@@ -1,7 +1,7 @@
 {
   "season": 2026,
-  "fetchedAt": "2026-12-07T00:42:48.889Z",
-  "sourceUpdatedAt": "2026-12-07T00:36:29Z",
+  "fetchedAt": "2026-12-07T01:10:03.279Z",
+  "sourceUpdatedAt": "2026-12-07T01:05:19Z",
   "source": "nflverse/nfldata",
   "games": [
     {
@@ -3281,8 +3281,8 @@
       "overtime": false,
       "divGame": false,
       "spread": 7,
-      "homeMoneyline": -329,
-      "awayMoneyline": 265,
+      "homeMoneyline": -330,
+      "awayMoneyline": 266,
       "total": 51.5
     },
     {
@@ -3297,9 +3297,9 @@
       "homeScore": null,
       "overtime": false,
       "divGame": false,
-      "spread": -6,
-      "homeMoneyline": 217,
-      "awayMoneyline": -263,
+      "spread": -5.5,
+      "homeMoneyline": 201,
+      "awayMoneyline": -243,
       "total": 39.5
     },
     {
@@ -3485,9 +3485,9 @@
       "overtime": false,
       "divGame": false,
       "spread": 7,
-      "homeMoneyline": -306,
-      "awayMoneyline": 249,
-      "total": 42.5
+      "homeMoneyline": -312,
+      "awayMoneyline": 253,
+      "total": 41.5
     },
     {
       "id": "2026_14_LA_SF",

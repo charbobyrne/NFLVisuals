@@ -4,9 +4,9 @@ import { TEAM_BY_ID, TEAMS } from '../data/teams'
 import { fiveYear, headToHead, lastSeasonStats, ordinal, teamStats } from '../lib/matchup'
 import { isFinal } from '../lib/standings'
 import type { FantasyPlayer, FantasyPos, Game } from '../types'
+import { NewsRoundup } from './NewsRoundup'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
-import { dateCT, timeCT } from '../lib/time'
 
 const POSITIONS: (FantasyPos | 'ALL')[] = ['ALL', 'QB', 'RB', 'WR', 'TE', 'K', 'DST']
 
@@ -237,6 +237,8 @@ export function FantasyView({ games }: Props) {
           </div>
         </section>
 
+        <NewsRoundup />
+
         <section className="panel ff-table-wrap">
           <table className="ff-table">
             <thead>
@@ -327,23 +329,6 @@ export function FantasyView({ games }: Props) {
               <span className={`ff-inj ${r.p.injury!.toLowerCase()}`}>{r.p.injury!.replace('_', ' ')}</span>
             </div>
           ))}
-        </section>
-        <section className="panel">
-          <h2 className="caps">Latest NFL news</h2>
-          <div className="ff-news">
-            {FANTASY.news.slice(0, 15).map((n) => (
-              <a key={n.link + n.headline} href={n.link} target="_blank" rel="noreferrer" className="ff-news-item">
-                <div className="ff-news-head">
-                  {n.teams.slice(0, 2).map((t) => (
-                    <TeamLogo key={t} team={t} size={16} />
-                  ))}
-                  <span>{n.headline}</span>
-                </div>
-                <div className="muted small">{dateCT(n.published, { month: 'short', day: 'numeric' })} · {timeCT(n.published)}</div>
-              </a>
-            ))}
-          </div>
-          <div className="muted small">Headlines from ESPN.</div>
         </section>
       </aside>
     </div>

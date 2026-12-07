@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 import { CONFERENCES, TEAM_BY_ID } from '../data/teams'
 import { GOAL_LABEL, rankedClinch, type ClinchPath, type Goal, type Status, type TeamClinch } from '../lib/clinching'
 import type { SimResult, TeamOdds } from '../lib/simulate'
@@ -187,24 +187,33 @@ export function ClinchingView({ standings, clinch, week, pickCount, sim, simRunn
             </thead>
             <tbody>
               {rankedClinch(standings, clinch, conf).map(({ seed, clinch: c }) => (
-                <tr key={c.standing.team.id} className={seed.seed === 7 ? 'cutline' : ''}>
-                  <td className="seed-num">{seed.seed}</td>
-                  <td>
-                    <div className="team-cell">
-                      <TeamChip teamId={c.standing.team.id} label="name" size={22} />
-                      <span className="muted small">{formatWLT(c.standing.record)}</span>
-                    </div>
-                  </td>
-                  <td><StatusPill status={c.status.topSeed} /></td>
-                  <td><StatusPill status={c.status.division} /></td>
-                  <td><StatusPill status={c.status.playoffs} /></td>
-                  <td className="magic">{c.divisionMagic ?? '—'}</td>
-                  <td>{sim ? <OddsBar p={sim.odds[c.standing.team.id].playoffs} /> : <span className="muted">…</span>}</td>
-                  <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={0} /></td>
-                  <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={1} /></td>
-                  <td><Scenarios c={c} /></td>
-                  <td><Blockers c={c} /></td>
-                </tr>
+                <Fragment key={c.standing.team.id}>
+                  <tr className={seed.seed <= 7 ? 'in-playoffs' : ''}>
+                    <td className="seed-num">{seed.seed}</td>
+                    <td>
+                      <div className="team-cell">
+                        <TeamChip teamId={c.standing.team.id} label="name" size={22} />
+                        <span className="muted small">{formatWLT(c.standing.record)}</span>
+                      </div>
+                    </td>
+                    <td><StatusPill status={c.status.topSeed} /></td>
+                    <td><StatusPill status={c.status.division} /></td>
+                    <td><StatusPill status={c.status.playoffs} /></td>
+                    <td className="magic">{c.divisionMagic ?? '—'}</td>
+                    <td>{sim ? <OddsBar p={sim.odds[c.standing.team.id].playoffs} /> : <span className="muted">…</span>}</td>
+                    <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={0} /></td>
+                    <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={1} /></td>
+                    <td><Scenarios c={c} /></td>
+                    <td><Blockers c={c} /></td>
+                  </tr>
+                  {seed.seed === 7 && (
+                    <tr className="playoff-line" aria-hidden="true">
+                      <td colSpan={11}>
+                        <span>Playoff line</span>
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
               ))}
             </tbody>
           </table>

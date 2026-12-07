@@ -210,48 +210,63 @@ const SPECIAL_COLS: Column<TeamRow>[] = [
 
 // ---------- quick facts ----------
 
-interface FactEntry {
+interface BoardRow {
   key: string
   who: ReactNode
-  value: string
+  value: number
+  text: string
 }
 
-function FactCard({ title, entries, note }: { title: string; entries: FactEntry[]; note?: string }) {
-  if (!entries.length) return null
-  const [first, ...rest] = entries
+interface Board {
+  title: string
+  note?: string
+  rows: BoardRow[]
+  /** Bars shrink as values grow (e.g. points allowed). */
+  lowIsGood?: boolean
+}
+
+function Leaderboard({ b }: { b: Board }) {
+  if (!b.rows.length) return null
+  const vals = b.rows.map((r) => r.value)
+  const best = b.lowIsGood ? Math.min(...vals) : Math.max(...vals)
+  const width = (v: number) => (b.lowIsGood ? (best / (v || 1)) * 100 : best ? (v / best) * 100 : 0)
   return (
-    <div className="fx-card">
-      <div className="round-title">{title}</div>
-      <div className="fx-top">
-        <div className="fx-top-who">{first.who}</div>
-        <div className="fx-top-val">{first.value}</div>
+    <div className="qf-board">
+      <div className="qf-board-head">
+        <span>{b.title}</span>
+        {b.note && <span className="muted small">{b.note}</span>}
       </div>
-      {rest.map((e) => (
-        <div key={e.key} className="fx-row">
-          <span className="fx-row-who">{e.who}</span>
-          <span className="fx-row-val">{e.value}</span>
+      {b.rows.map((r, i) => (
+        <div key={r.key} className={`qf-row ${i === 0 ? 'lead' : ''}`}>
+          <span className="qf-rank">{i + 1}</span>
+          <span className="qf-who">{r.who}</span>
+          <span className="qf-val">{r.text}</span>
+          <span className="qf-bar">
+            <span style={{ width: `${Math.max(4, width(r.value))}%` }} />
+          </span>
         </div>
       ))}
-      {note && <div className="muted small fx-note">{note}</div>}
     </div>
   )
 }
 
-function topPlayers<T extends Who & { id: string }>(list: T[], val: (r: T) => number, fmt: (r: T) => string, n = 3): FactEntry[] {
+const N = 5
+
+function players<T extends Who & { id: string }>(list: T[], val: (r: T) => number, fmt: (r: T) => string, n = N): BoardRow[] {
   return [...list]
     .sort((a, b) => val(b) - val(a))
     .slice(0, n)
-    .map((p) => ({ key: p.id, who: <PlayerCell p={p} />, value: fmt(p) }))
+    .map((p) => ({ key: p.id, who: <PlayerCell p={p} />, value: val(p), text: fmt(p) }))
 }
 
-function topTeams(val: (r: TeamRow) => number, fmt: (r: TeamRow) => string, low = false, n = 3): FactEntry[] {
+function teams(val: (r: TeamRow) => number, fmt: (r: TeamRow) => string, low = false, n = N): BoardRow[] {
   return [...TEAM_ROWS]
     .sort((a, b) => (low ? val(a) - val(b) : val(b) - val(a)))
     .slice(0, n)
-    .map((r) => ({ key: r.id, who: <TeamChip teamId={r.id} label="name" size={20} />, value: fmt(r) }))
+    .map((r) => ({ key: r.id, who: <TeamChip teamId={r.id} label="name" size={18} />, value: val(r), text: fmt(r) }))
 }
 
-function gameEntry(g: Game, value: string): FactEntry {
+function gameRow(g: Game, value: number, text: string): BoardRow {
   const homeWon = g.homeScore! >= g.awayScore!
   const [w, l] = homeWon ? [g.home, g.away] : [g.away, g.home]
   const [ws, ls] = homeWon ? [g.homeScore, g.awayScore] : [g.awayScore, g.homeScore]
@@ -259,11 +274,12 @@ function gameEntry(g: Game, value: string): FactEntry {
     key: g.id,
     who: (
       <span className="fx-game">
-        <TeamChip teamId={w} size={18} /> {ws}–{ls} <TeamChip teamId={l} size={18} />
+        <TeamChip teamId={w} size={16} /> {ws}–{ls} <TeamChip teamId={l} size={16} />
         <span className="muted small"> Wk {g.week}</span>
       </span>
     ),
     value,
+    text,
   }
 }
 
@@ -289,70 +305,143 @@ function streaks(games: Game[]) {
   })
 }
 
-function QuickFacts({ games }: { games: Game[] }) {
+type QfGroup = 'passing' | 'skill' | 'defense' | 'kicking' | 'teams' | 'games'
+const QF_GROUPS: { id: QfGroup; label: string }[] = [
+  { id: 'passing', label: 'Passing' },
+  { id: 'skill', label: 'Rushing & receiving' },
+  { id: 'defense', label: 'Defense' },
+  { id: 'kicking', label: 'Kicking' },
+  { id: 'teams', label: 'Teams' },
+  { id: 'games', label: 'Games & streaks' },
+]
+
+function buildBoards(group: QfGroup, games: Game[]): Board[] {
   const receivers = [...LEADERS.wr, ...LEADERS.te]
-  const finals = games.filter((g) => g.gameType === 'REG' && isFinal(g))
-  const margin = (g: Game) => Math.abs(g.homeScore! - g.awayScore!)
-  const total = (g: Game) => g.homeScore! + g.awayScore!
-  const st = streaks(games)
-  const streakEntries = (kind: 'W' | 'L') =>
-    st
-      .filter((s) => s.kind === kind)
-      .sort((a, b) => b.len - a.len)
-      .slice(0, 3)
-      .map((s) => ({ key: s.id, who: <TeamChip teamId={s.id} label="name" size={20} />, value: `${s.len} ${kind === 'W' ? 'W' : 'L'}` }))
-  const kickMisses = LEADERS.k.map((k) => ({ ...k, misses: k.fgMiss + k.xpMiss }))
-  const minFga = Math.max(5, Math.round(LEADERS.throughWeek * 1.2))
+  switch (group) {
+    case 'passing':
+      return [
+        { title: 'Passing yards', rows: players(LEADERS.qb, (r) => r.yds, (r) => r.yds.toLocaleString()) },
+        { title: 'Passing touchdowns', rows: players(LEADERS.qb, (r) => r.td, (r) => `${r.td}`) },
+        { title: 'Passer rating', note: 'qualified', rows: players(LEADERS.qb, (r) => r.rating, (r) => r.rating.toFixed(1)) },
+        { title: 'Completion %', note: 'qualified', rows: players(LEADERS.qb, (r) => r.pct, (r) => `${r.pct}%`) },
+        { title: 'Most interceptions thrown', rows: players(LEADERS.qb, (r) => r.int, (r) => `${r.int}`) },
+        { title: 'Most times sacked', rows: players(LEADERS.qb, (r) => r.sk, (r) => `${r.sk}`) },
+      ]
+    case 'skill':
+      return [
+        { title: 'Rushing yards', note: 'RBs', rows: players(LEADERS.rb, (r) => r.yds, (r) => r.yds.toLocaleString()) },
+        { title: 'Rushing touchdowns', note: 'RBs', rows: players(LEADERS.rb, (r) => r.td, (r) => `${r.td}`) },
+        { title: 'Yards from scrimmage', note: 'RBs', rows: players(LEADERS.rb, (r) => r.scrim, (r) => r.scrim.toLocaleString()) },
+        { title: 'Receiving yards', rows: players(receivers, (r) => r.yds, (r) => r.yds.toLocaleString()) },
+        { title: 'Receptions', rows: players(receivers, (r) => r.rec, (r) => `${r.rec}`) },
+        { title: 'Receiving touchdowns', rows: players(receivers, (r) => r.td, (r) => `${r.td}`) },
+      ]
+    case 'defense':
+      return [
+        { title: 'Sacks', rows: players(LEADERS.def, (r) => r.sacks, (r) => `${r.sacks}`) },
+        { title: 'Tackles', rows: players(LEADERS.def, (r) => r.tkl, (r) => `${r.tkl}`) },
+        { title: 'Interceptions', rows: players(LEADERS.def, (r) => r.int, (r) => `${r.int}`) },
+        { title: 'Tackles for loss', rows: players(LEADERS.def, (r) => r.tfl, (r) => `${r.tfl}`) },
+        { title: 'Passes defended', rows: players(LEADERS.def, (r) => r.pd, (r) => `${r.pd}`) },
+        { title: 'Forced fumbles', rows: players(LEADERS.def, (r) => r.ff, (r) => `${r.ff}`) },
+      ]
+    case 'kicking': {
+      const minFga = Math.max(5, Math.round(LEADERS.throughWeek * 1.2))
+      const misses = LEADERS.k.map((k) => ({ ...k, misses: k.fgMiss + k.xpMiss }))
+      return [
+        { title: 'Field goals made', rows: players(LEADERS.k, (r) => r.fgm, (r) => `${r.fgm}/${r.fga}`) },
+        {
+          title: 'Most accurate',
+          note: `min. ${minFga} att.`,
+          rows: players(LEADERS.k.filter((k) => k.fga >= minFga), (r) => r.fgPct + r.fgm / 1000, (r) => `${r.fgPct}%`),
+        },
+        { title: 'Longest field goal', rows: players(LEADERS.k, (r) => r.long, (r) => `${r.long} yds`) },
+        { title: '50+ yard field goals', rows: players(LEADERS.k, (r) => r.m50, (r) => `${r.m50}`) },
+        { title: 'Most missed kicks', note: 'FG + XP', rows: players(misses, (r) => r.misses, (r) => `${r.fgMiss} FG · ${r.xpMiss} XP`) },
+        { title: 'Points scored', rows: players(LEADERS.k, (r) => r.pts, (r) => `${r.pts}`) },
+      ]
+    }
+    case 'teams':
+      return [
+        { title: 'Points per game', rows: teams((r) => r.s.ppg, (r) => `${r.s.ppg}`) },
+        { title: 'Fewest points allowed', note: 'per game', lowIsGood: true, rows: teams((r) => r.s.papg, (r) => `${r.s.papg}`, true) },
+        { title: 'Turnover margin', rows: teams((r) => r.s.turnoverDiff, (r) => signed(r.s.turnoverDiff)) },
+        { title: 'Team sacks', rows: teams((r) => r.x?.sacks ?? 0, (r) => `${r.x?.sacks ?? 0}`) },
+        { title: 'Takeaways', rows: teams((r) => r.x?.takeaways ?? 0, (r) => `${r.x?.takeaways ?? 0}`) },
+        { title: 'Most penalty yards', rows: teams((r) => r.x?.penaltyYds ?? 0, (r) => `${r.x?.penaltyYds ?? 0}`) },
+      ]
+    case 'games': {
+      const finals = games.filter((g) => g.gameType === 'REG' && isFinal(g))
+      const margin = (g: Game) => Math.abs(g.homeScore! - g.awayScore!)
+      const total = (g: Game) => g.homeScore! + g.awayScore!
+      const st = streaks(games)
+      const streakRows = (kind: 'W' | 'L') =>
+        st
+          .filter((s) => s.kind === kind)
+          .sort((a, b) => b.len - a.len)
+          .slice(0, N)
+          .map((s) => ({ key: s.id, who: <TeamChip teamId={s.id} label="name" size={18} />, value: s.len, text: `${s.len} ${kind}` }))
+      return [
+        { title: 'Biggest blowouts', rows: [...finals].sort((a, b) => margin(b) - margin(a)).slice(0, N).map((g) => gameRow(g, margin(g), `+${margin(g)}`)) },
+        { title: 'Highest-scoring games', rows: [...finals].sort((a, b) => total(b) - total(a)).slice(0, N).map((g) => gameRow(g, total(g), `${total(g)} pts`)) },
+        {
+          title: 'Closest games',
+          lowIsGood: true,
+          rows: [...finals].sort((a, b) => margin(a) - margin(b) || total(b) - total(a)).slice(0, N).map((g) => gameRow(g, margin(g) || 0.5, margin(g) ? `${margin(g)} pt` : 'Tie')),
+        },
+        { title: 'Active win streaks', rows: streakRows('W') },
+        { title: 'Active losing streaks', rows: streakRows('L') },
+      ]
+    }
+  }
+}
+
+function HeroTile({ label, who, value, sub }: { label: string; who: ReactNode; value: string; sub?: string }) {
+  return (
+    <div className="qf-hero">
+      <div className="round-title">{label}</div>
+      <div className="qf-hero-val">{value}</div>
+      <div className="qf-hero-who">{who}</div>
+      {sub && <div className="muted small">{sub}</div>}
+    </div>
+  )
+}
+
+function QuickFacts({ games }: { games: Game[] }) {
+  const [group, setGroup] = useState<QfGroup>('passing')
+  const by = <T,>(list: T[], f: (x: T) => number) => [...list].sort((a, b) => f(b) - f(a))[0]
+  const qb = by(LEADERS.qb, (r) => r.yds)
+  const rb = by(LEADERS.rb, (r) => r.yds)
+  const rec = by([...LEADERS.wr, ...LEADERS.te], (r) => r.yds)
+  const sack = by(LEADERS.def, (r) => r.sacks)
+  const off = by(TEAM_ROWS, (r) => r.s.ppg)
+  const def = by(TEAM_ROWS, (r) => -r.s.papg)
+  const boards = buildBoards(group, games)
 
   return (
-    <div className="fx-cards">
-      <FactCard title="Passing yards" entries={topPlayers(LEADERS.qb, (r) => r.yds, (r) => `${r.yds.toLocaleString()}`)} />
-      <FactCard title="Passing touchdowns" entries={topPlayers(LEADERS.qb, (r) => r.td, (r) => `${r.td} TD`)} />
-      <FactCard title="Best passer rating" entries={topPlayers(LEADERS.qb, (r) => r.rating, (r) => r.rating.toFixed(1))} />
-      <FactCard title="Most interceptions thrown" entries={topPlayers(LEADERS.qb, (r) => r.int, (r) => `${r.int} INT`)} />
-      <FactCard title="Rushing yards" entries={topPlayers(LEADERS.rb, (r) => r.yds, (r) => r.yds.toLocaleString())} note="Running backs" />
-      <FactCard title="Rushing touchdowns" entries={topPlayers(LEADERS.rb, (r) => r.td, (r) => `${r.td} TD`)} note="Running backs" />
-      <FactCard title="Receiving yards" entries={topPlayers(receivers, (r) => r.yds, (r) => r.yds.toLocaleString())} />
-      <FactCard title="Receptions" entries={topPlayers(receivers, (r) => r.rec, (r) => `${r.rec}`)} />
-      <FactCard title="Receiving touchdowns" entries={topPlayers(receivers, (r) => r.td, (r) => `${r.td} TD`)} />
-      <FactCard title="Sacks (player)" entries={topPlayers(LEADERS.def, (r) => r.sacks, (r) => `${r.sacks}`)} />
-      <FactCard title="Interceptions (player)" entries={topPlayers(LEADERS.def, (r) => r.int, (r) => `${r.int}`)} />
-      <FactCard title="Tackles" entries={topPlayers(LEADERS.def, (r) => r.tkl, (r) => `${r.tkl}`)} />
-      <FactCard title="Forced fumbles" entries={topPlayers(LEADERS.def, (r) => r.ff, (r) => `${r.ff}`)} />
-      <FactCard title="Sacks (team)" entries={topTeams((r) => r.x?.sacks ?? 0, (r) => `${r.x?.sacks ?? 0}`)} />
-      <FactCard title="Most sacks allowed" entries={topTeams((r) => r.x?.sacksAllowed ?? 0, (r) => `${r.x?.sacksAllowed ?? 0}`)} />
-      <FactCard title="Takeaways (team)" entries={topTeams((r) => r.x?.takeaways ?? 0, (r) => `${r.x?.takeaways ?? 0}`)} />
-      <FactCard title="Field goals made" entries={topPlayers(LEADERS.k, (r) => r.fgm, (r) => `${r.fgm}/${r.fga}`)} />
-      <FactCard title="Longest field goal" entries={topPlayers(LEADERS.k, (r) => r.long, (r) => `${r.long} yds`)} />
-      <FactCard title="50+ yard field goals" entries={topPlayers(LEADERS.k, (r) => r.m50, (r) => `${r.m50}`)} />
-      <FactCard
-        title="Most missed kicks"
-        entries={topPlayers(kickMisses, (r) => r.misses, (r) => `${r.fgMiss} FG · ${r.xpMiss} XP`)}
-        note="Missed field goals + extra points"
-      />
-      <FactCard
-        title="Most accurate kicker"
-        entries={topPlayers(
-          LEADERS.k.filter((k) => k.fga >= minFga),
-          (r) => r.fgPct + r.fgm / 1000,
-          (r) => `${r.fgPct}%`,
-        )}
-        note={`Min. ${minFga} attempts`}
-      />
-      <FactCard title="Highest-scoring offense" entries={topTeams((r) => r.s.ppg, (r) => `${r.s.ppg} ppg`)} />
-      <FactCard title="Stingiest defense" entries={topTeams((r) => r.s.papg, (r) => `${r.s.papg} allowed`, true)} />
-      <FactCard title="Best turnover margin" entries={topTeams((r) => r.s.turnoverDiff, (r) => signed(r.s.turnoverDiff))} />
-      <FactCard title="Most penalized" entries={topTeams((r) => r.x?.penaltyYds ?? 0, (r) => `${r.x?.penalties ?? 0} for ${r.x?.penaltyYds ?? 0} yds`)} />
-      <FactCard
-        title="Biggest blowouts"
-        entries={[...finals].sort((a, b) => margin(b) - margin(a)).slice(0, 3).map((g) => gameEntry(g, `+${margin(g)}`))}
-      />
-      <FactCard
-        title="Highest-scoring games"
-        entries={[...finals].sort((a, b) => total(b) - total(a)).slice(0, 3).map((g) => gameEntry(g, `${total(g)} pts`))}
-      />
-      <FactCard title="Longest active win streak" entries={streakEntries('W')} />
-      <FactCard title="Longest active losing streak" entries={streakEntries('L')} />
+    <div className="qf">
+      <div className="qf-heroes">
+        {qb && <HeroTile label="Passing leader" value={`${qb.yds.toLocaleString()} yds`} who={<PlayerCell p={qb} />} sub={`${qb.td} TD · ${qb.rating} rating`} />}
+        {rb && <HeroTile label="Rushing leader" value={`${rb.yds.toLocaleString()} yds`} who={<PlayerCell p={rb} />} sub={`${rb.td} TD · ${rb.ypc} per carry`} />}
+        {rec && <HeroTile label="Receiving leader" value={`${rec.yds.toLocaleString()} yds`} who={<PlayerCell p={rec} />} sub={`${rec.rec} catches · ${rec.td} TD`} />}
+        {sack && <HeroTile label="Sack leader" value={`${sack.sacks} sacks`} who={<PlayerCell p={sack} />} sub={`${sack.tkl} tackles · ${sack.ff} FF`} />}
+        {off && <HeroTile label="Best offense" value={`${off.s.ppg} ppg`} who={<TeamChip teamId={off.id} label="name" size={22} />} sub={`${off.s.ydsPg} yds/g`} />}
+        {def && <HeroTile label="Best defense" value={`${def.s.papg} allowed`} who={<TeamChip teamId={def.id} label="name" size={22} />} sub={`${def.s.ydsAllowedPg} yds/g allowed`} />}
+      </div>
+
+      <div className="seg qf-groups">
+        {QF_GROUPS.map((g) => (
+          <button key={g.id} className={g.id === group ? 'on' : ''} onClick={() => setGroup(g.id)}>
+            {g.label}
+          </button>
+        ))}
+      </div>
+
+      <div className="qf-boards">
+        {boards.map((b) => (
+          <Leaderboard key={b.title} b={b} />
+        ))}
+      </div>
     </div>
   )
 }

@@ -3,6 +3,7 @@
 // points allowed by each defense to each position) + ESPN NFL headlines.
 
 import type { FantasyData, FantasyPlayer, FantasyPos } from '../../src/types.ts'
+import { fetchNews } from '../../src/lib/espnNews.ts'
 
 type Row = Record<string, string>
 const n = (v: string | undefined) => (v === undefined || v === '' || v === 'NA' ? 0 : Number(v))
@@ -14,7 +15,6 @@ const ESPN_TEAM: Record<number, string> = {
   33: 'BAL', 34: 'HOU',
 }
 const ESPN_POS: Record<number, FantasyPos> = { 1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'DST' }
-const ESPN_ABBR_FIX: Record<string, string> = { WSH: 'WAS', LAR: 'LA' }
 
 const roundTotals = (t?: { pts: number; games: number }) => (t ? { pts: Math.round(t.pts * 10) / 10, games: t.games } : null)
 
@@ -92,25 +92,11 @@ function lastSeasonTotals(rows: Row[], season: number) {
 }
 
 async function espnNews(): Promise<FantasyData['news']> {
-  const res = await fetch('https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=30')
-  if (!res.ok) return []
-  const data = await res.json()
-  type Article = {
-    headline: string
-    description?: string
-    published: string
-    links?: { web?: { href?: string } }
-    categories?: { type: string; team?: { abbreviation?: string } }[]
+  try {
+    return await fetchNews()
+  } catch {
+    return []
   }
-  return (data.articles as Article[]).map((a) => ({
-    headline: a.headline,
-    description: a.description ?? '',
-    link: a.links?.web?.href ?? '',
-    published: a.published,
-    teams: (a.categories ?? [])
-      .filter((c) => c.type === 'team' && c.team?.abbreviation)
-      .map((c) => ESPN_ABBR_FIX[c.team!.abbreviation!] ?? c.team!.abbreviation!),
-  }))
 }
 
 export async function buildFantasy(
