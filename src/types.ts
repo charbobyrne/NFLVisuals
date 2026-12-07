@@ -311,3 +311,18 @@ export interface InjuryHistoryData {
   players: Record<string, InjuryEpisode[]> // ESPN player id -> episodes, newest first
   byName: Record<string, InjuryEpisode[]> // nameKey(name, pos) -> episodes, for other players on this week's report
 }
+
+/** Weather during a finished outdoor game (kickoff temp/wind, worst conditions over the game). */
+export interface GameWeather {
+  temp: number // °F at kickoff
+  wind: number // mph at kickoff
+  text: string // e.g. "Light rain"
+  precip: number // inches over the game window
+}
+
+export interface GameWeatherData {
+  season: number
+  source: string
+  games: Record<string, GameWeather> // nflverse game id -> weather
+  indoor: string[] // finished games played under a dome or closed roof
+}

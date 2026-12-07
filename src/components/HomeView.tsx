@@ -3,7 +3,7 @@
 // Everything here uses real results only (no picks or what-ifs).
 
 import { useMemo, useState, type ReactNode } from 'react'
-import { FANTASY, INJURIES, LEADERS } from '../data/context'
+import { FANTASY, GAME_WEATHER, INJURIES, LEADERS } from '../data/context'
 import { CONFERENCES, TEAM_BY_ID } from '../data/teams'
 import { clinchMarker, GOAL_LABEL, type TeamClinch } from '../lib/clinching'
 import { fetchWeekScoreboard, type LiveGame, type Scoreboard } from '../lib/espnLive'
@@ -91,9 +91,21 @@ function weatherIcon(text: string) {
 const ROOFED = new Set(['ARI', 'ATL', 'DAL', 'DET', 'HOU', 'IND', 'LA', 'LAC', 'LV', 'MIN', 'NO'])
 
 function Conditions({ g, live, final }: { g: Game; live?: LiveGame; final: boolean }) {
-  const indoor = live ? live.indoor : ROOFED.has(g.home)
+  // Finished games: ESPN drops its forecast, so use the weather recorded during the game.
+  const recorded = final ? GAME_WEATHER.games[g.id] : undefined
+  if (recorded) {
+    const roof = ROOFED.has(g.home) ? 'Roof open' : 'Outdoors'
+    return (
+      <span className="hg-cond" title={`Recorded at the stadium during the game (${GAME_WEATHER.source})`}>
+        {weatherIcon(recorded.text)} {roof} · {recorded.temp}° {recorded.text}
+        {recorded.wind >= 10 ? ` · ${recorded.wind} mph wind` : ''}
+      </span>
+    )
+  }
+  // nflverse's per-game roof beats ESPN's venue flag (ESPN calls SoFi open-air).
+  const indoor = (final && GAME_WEATHER.indoor?.includes(g.id)) || (live ? live.indoor : ROOFED.has(g.home))
   if (indoor) return <span className="hg-cond dome">🏟️ Dome · no weather</span>
-  if (live?.weather && !final)
+  if (live?.weather)
     return (
       <span className="hg-cond">
         🌤️ Outdoors · {weatherIcon(live.weather)} {live.weather}

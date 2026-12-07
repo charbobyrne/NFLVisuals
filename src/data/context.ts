@@ -1,5 +1,6 @@
-import type { FantasyData, HistoryData, InjuryData, InjuryHistoryData, LeadersData, TeamStatsData } from '../types'
+import type { FantasyData, GameWeatherData, HistoryData, InjuryData, InjuryHistoryData, LeadersData, TeamStatsData } from '../types'
 import fantasyJson from './generated/fantasy.json'
+import gameWeatherJson from './generated/game-weather.json'
 import historyJson from './generated/history.json'
 import injuriesJson from './generated/injuries.json'
 import injuryHistoryJson from './generated/injury-history.json'
@@ -13,3 +14,5 @@ export const INJURIES = injuriesJson as unknown as InjuryData
 export const FANTASY = fantasyJson as unknown as FantasyData
 export const LEADERS = leadersJson as unknown as LeadersData
 export const INJURY_HISTORY = injuryHistoryJson as unknown as InjuryHistoryData
+/** Recorded weather for finished outdoor games this season (Open-Meteo). */
+export const GAME_WEATHER = gameWeatherJson as unknown as GameWeatherData

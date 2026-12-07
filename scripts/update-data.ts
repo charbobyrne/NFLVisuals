@@ -14,9 +14,11 @@
 // Actions rebuild), or by hand:  npm run update-data
 // Each dataset is built independently; if one source fails, its old file stays.
 
-import { mkdir, writeFile } from 'node:fs/promises'
+import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { buildGameWeather } from './build/gameWeather.ts'
+import type { GameWeatherData } from '../src/types.ts'
 import { fetchAllGameRows, fetchSeason, fetchTeams, fetchText, NFLVERSE_RELEASES, parseCsv } from '../src/lib/nflverse.ts'
 import type { FantasyPlayer, Game } from '../src/types.ts'
 import { buildFantasy } from './build/fantasy.ts'
@@ -64,6 +66,19 @@ async function main() {
   })
   await writeFile(join(GEN_DIR, 'season.json'), JSON.stringify(season, null, 2) + '\n')
   log(`${year} season, week ${week}: ${season.games.length} games`)
+
+  await step('game-weather', async () => {
+    let prev: GameWeatherData | null = null
+    try {
+      prev = JSON.parse(await readFile(join(GEN_DIR, 'game-weather.json'), 'utf8'))
+    } catch {
+      prev = null
+    }
+    if (prev?.season !== year) prev = null // new season: start fresh
+    const gw = await buildGameWeather(gameRows, year, prev)
+    await write('game-weather.json', gw)
+    log(`game weather: ${Object.keys(gw.games).length} finished outdoor games`)
+  })
 
   await step('history', async () => {
     const h = buildHistory(gameRows, year)
