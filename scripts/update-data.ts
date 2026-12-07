@@ -36,6 +36,8 @@ async function step(name: string, fn: () => Promise<void>) {
 }
 
 const release = async (path: string) => parseCsv(await fetchText(`${NFLVERSE_RELEASES}/${path}`))
+/** Like release(), but null when the file isn't published (yet). */
+const releaseOrNull = (path: string) => release(path).catch(() => null)
 
 /** First regular-season week with an unplayed game. */
 function currentWeek(games: Game[]) {
@@ -65,38 +67,49 @@ async function main() {
     log(`history ${h.seasons[0]}-${h.seasons.at(-1)}: ${h.games.length} games`)
   })
 
+  // Offseason: once next season's schedule is out, nflverse doesn't publish that
+  // season's stats/injury files until it kicks off. Then "current" stats fall
+  // back to the last completed season (each dataset carries its own season label).
   log('fetching nflverse team + player stats')
-  const [teamWeekCur, teamWeekLast, playerWeekCur, playerWeekLast, injuryRows] = await Promise.all([
-    release(`stats_team/stats_team_week_${year}.csv`),
-    release(`stats_team/stats_team_week_${year - 1}.csv`),
-    release(`stats_player/stats_player_week_${year}.csv`),
-    release(`stats_player/stats_player_week_${year - 1}.csv`),
-    release(`injuries/injuries_${year}.csv`),
+  const [teamWeekNew, playerWeekNew, injuryRowsNew] = await Promise.all([
+    releaseOrNull(`stats_team/stats_team_week_${year}.csv`),
+    releaseOrNull(`stats_player/stats_player_week_${year}.csv`),
+    releaseOrNull(`injuries/injuries_${year}.csv`),
   ])
+  const hasStats = !!teamWeekNew?.some((r) => Number(r.season) === year && r.season_type === 'REG')
+  const statsYear = hasStats ? year : year - 1
+  if (!hasStats) log(`no ${year} stats yet (offseason); using ${statsYear} as the current stats season`)
+  const [teamWeekCur, playerWeekCur, teamWeekLast, playerWeekLast] = await Promise.all([
+    hasStats ? teamWeekNew! : release(`stats_team/stats_team_week_${statsYear}.csv`),
+    hasStats && playerWeekNew ? playerWeekNew : release(`stats_player/stats_player_week_${statsYear}.csv`),
+    release(`stats_team/stats_team_week_${statsYear - 1}.csv`),
+    release(`stats_player/stats_player_week_${statsYear - 1}.csv`),
+  ])
+  const injuryRows = hasStats ? (injuryRowsNew ?? []) : []
 
   await step('teamstats', async () => {
     await write('teamstats.json', {
-      current: { season: year, teams: buildTeamStats(teamWeekCur, gameRows, year) },
-      last: { season: year - 1, teams: buildTeamStats(teamWeekLast, gameRows, year - 1) },
+      current: { season: statsYear, teams: buildTeamStats(teamWeekCur, gameRows, statsYear) },
+      last: { season: statsYear - 1, teams: buildTeamStats(teamWeekLast, gameRows, statsYear - 1) },
     })
-    log('team stats written')
+    log(`team stats written (${statsYear})`)
   })
 
   await step('injuries', async () => {
-    const inj = buildInjuries(injuryRows, keyPlayers(playerWeekCur, year), year, week)
+    const inj = buildInjuries(injuryRows, keyPlayers(playerWeekCur, statsYear), year, week)
     await write('injuries.json', inj)
-    log(`injuries: week ${inj.week} report`)
+    log(`injuries: week ${inj.week} report (${injuryRows.length ? 'live' : 'none published yet'})`)
   })
 
   await step('leaders', async () => {
-    const l = buildLeaders(playerWeekCur, teamWeekCur, year)
+    const l = buildLeaders(playerWeekCur, teamWeekCur, statsYear)
     await write('leaders.json', l)
-    log(`leaders through week ${l.throughWeek}: ${l.qb.length} QB, ${l.def.length} defenders, ${l.k.length} K`)
+    log(`leaders ${statsYear} through week ${l.throughWeek}: ${l.qb.length} QB, ${l.def.length} defenders, ${l.k.length} K`)
   })
 
   await step('fantasy', async () => {
     log('fetching ESPN fantasy players + news')
-    const f = await buildFantasy(year, week, playerWeekCur, playerWeekLast)
+    const f = await buildFantasy(year, week, hasStats ? playerWeekCur : [], hasStats ? playerWeekLast : playerWeekCur)
     await write('fantasy.json', f)
     log(`fantasy: ${f.players.length} players, ${f.news.length} headlines`)
   })

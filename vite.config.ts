@@ -30,5 +30,7 @@ function updateDataEndpoint(): Plugin {
 
 // https://vite.dev/config/
 export default defineConfig({
+  // Relative asset paths: works at nfl.charlesbobyrne.com and at charbobyrne.github.io/NFLVisuals/.
+  base: './',
   plugins: [react(), updateDataEndpoint()],
 })

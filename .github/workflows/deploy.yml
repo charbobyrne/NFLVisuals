@@ -1,0 +1,58 @@
+# Refreshes the data (nflverse + ESPN), rebuilds and deploys to GitHub Pages.
+# Nothing is committed: generated JSON is rebuilt on every run, and the copies in
+# the repo are only a fallback if a source is down (scripts/update-data.ts keeps
+# the old file for any dataset that fails).
+name: Refresh data & deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    # Times are UTC (Central = UTC-6 in winter, UTC-5 in summer).
+    - cron: '17 */3 * * *'          # every 3 hours, all week
+    - cron: '*/30 17-23 * * 0'      # Sunday ~11am-6pm CT: every 30 min during games
+    - cron: '*/30 0-5 * * 1,2,5'    # Sun / Mon / Thu night games (early UTC next day)
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+  actions: write # keepalive: re-enable the schedule if GitHub pauses it after 60 idle days
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # prebuild runs `node scripts/update-data.ts` (fresh data), then tsc + vite build.
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
+
+  keepalive:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: liskin/gh-workflow-keepalive@v1

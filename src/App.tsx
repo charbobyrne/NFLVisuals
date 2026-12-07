@@ -134,14 +134,16 @@ function App() {
 
   const updateData = async () => {
     // Dev server: rebuild every dataset (scores, stats, injuries, fantasy); Vite reloads the page.
-    try {
-      const res = await fetch('/__nflv/update-data', { method: 'POST' })
-      if (res.ok && (await res.json()).ok) {
-        localStorage.removeItem(SEASON_CACHE)
-        return
+    if (import.meta.env.DEV) {
+      try {
+        const res = await fetch('/__nflv/update-data', { method: 'POST' })
+        if (res.ok && (await res.json()).ok) {
+          localStorage.removeItem(SEASON_CACHE)
+          return
+        }
+      } catch {
+        /* dev endpoint unavailable: fall through */
       }
-    } catch {
-      /* no dev server: fall through */
     }
     // Static site: refresh scores straight from nflverse in the browser.
     const fresh = await fetchSeason()
