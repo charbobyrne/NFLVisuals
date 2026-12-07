@@ -246,7 +246,18 @@ a { color: #93c5fd; }
   letter-spacing: 0.1em; text-transform: uppercase; padding: 0.1rem 0.55rem; border-radius: 999px;
 }
 .clinch-table .magic { text-align: center; font-weight: 700; color: var(--text-h); }
-.clinch-week-toggle { width: fit-content; margin-bottom: 0.9rem; }
+.clinch-week-toggle { position: relative; width: fit-content; max-width: 100%; margin-bottom: 0.9rem; overflow-x: auto; }
+.clinch-week-toggle button { white-space: nowrap; flex: none; }
+.sp-list { display: flex; flex-direction: column; gap: 0.3rem; }
+.sp-row { display: flex; align-items: center; gap: 0.8rem; width: 100%; text-align: left; background: none; border: 1px solid var(--border); border-radius: 8px; padding: 0.4rem 0.6rem; color: inherit; }
+.sp-row.on { border-color: var(--accent); background: rgba(96, 165, 250, 0.08); }
+.sp-week { font-weight: 800; color: var(--text-h); min-width: 3rem; font-size: 0.85rem; }
+.sp-teams { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.8rem; }
+.sp-group { display: inline-flex; align-items: center; gap: 0.2rem; }
+.sp-tag { font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.03em; margin-right: 0.15rem; }
+.sp-group.good .sp-tag { color: var(--green); }
+.sp-group.bad .sp-tag { color: var(--red, #f87171); }
+@media (hover: hover) { .sp-row:hover { border-color: var(--accent); } }
 .clinch-week-toggle button { padding: 0.45rem 0.9rem; font-size: 0.85rem; }
 .clinch-week-toggle button:disabled { opacity: 0.4; }
 .clinch-next-note { margin: -0.3rem 0 0.9rem; font-size: 0.85rem; color: var(--muted); }

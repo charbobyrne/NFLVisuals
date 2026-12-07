@@ -1,4 +1,4 @@
-import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { CONFERENCES, TEAM_BY_ID, TEAMS } from '../data/teams'
 import { computeClinching, GOAL_LABEL, rankedClinch, type ClinchPath, type Goal, type Status, type TeamClinch } from '../lib/clinching'
 import { homeWinProb } from '../lib/ratings'
@@ -161,6 +161,14 @@ function favoritePicks(games: Game[], week: number, ratings: Map<string, number>
   return picks
 }
 
+/** The teams the favorites' picks for `week` have winning. */
+function favoritePicksWinners(games: Game[], week: number, ratings: Map<string, number>): string[] {
+  return Object.entries(favoritePicks(games, week, ratings)).map(([id, side]) => {
+    const g = games.find((x) => x.id === id)!
+    return side === 'home' ? g.home : g.away
+  })
+}
+
 interface Snapshot {
   games: Game[]
   standings: Standings
@@ -169,15 +177,10 @@ interface Snapshot {
 }
 
 /** Play out `week` with the favorites winning and recompute clinching for the following week. */
-function afterFavorites(games: Game[], week: number, ratings: Map<string, number>): Snapshot & { winners: string[] } {
-  const picks = favoritePicks(games, week, ratings)
-  const next = applyPicks(games, picks)
+function afterFavorites(games: Game[], week: number, ratings: Map<string, number>): Snapshot {
+  const next = applyPicks(games, favoritePicks(games, week, ratings))
   const standings = computeStandings(TEAMS, next)
-  const winners = Object.entries(picks).map(([id, side]) => {
-    const g = games.find((x) => x.id === id)!
-    return side === 'home' ? g.home : g.away
-  })
-  return { games: next, standings, clinch: computeClinching(standings, next, week + 1), week: week + 1, winners }
+  return { games: next, standings, clinch: computeClinching(standings, next, week + 1), week: week + 1 }
 }
 
 const OUTCOMES: { key: string; label: string; test: (b: TeamClinch, a: TeamClinch) => boolean; tone: 'good' | 'bad' }[] = [
@@ -224,10 +227,7 @@ function FavoritesOutcome({
   week: number
   winners: string[]
 }) {
-  const rows = OUTCOMES.map((o) => ({
-    ...o,
-    teams: [...before.values()].filter((b) => o.test(b, after.get(b.standing.team.id)!)).map((b) => b.standing.team.id),
-  })).filter((r) => r.teams.length)
+  const rows = outcomeRows(before, after)
   return (
     <section className="panel fav-outcome">
       <h2>If the favorites win Week {week}</h2>
@@ -266,48 +266,103 @@ function FavoritesOutcome({
   )
 }
 
-export function ClinchingView({ standings, clinch, games, ratings, week, pickCount, sim, simRunning }: Props) {
-  const [view, setView] = useState<'this' | 'next'>('this')
-  const hasNext = week < LAST_REG_WEEK
-  const showNext = view === 'next' && hasNext
+/** Who changes status between two snapshots, by outcome row. */
+function outcomeRows(before: Map<string, TeamClinch>, after: Map<string, TeamClinch>) {
+  return OUTCOMES.map((o) => ({
+    ...o,
+    teams: [...before.values()].filter((b) => o.test(b, after.get(b.standing.team.id)!)).map((b) => b.standing.team.id),
+  })).filter((r) => r.teams.length)
+}
 
-  // Next week = this week played out with the favorites winning.
-  const next = useMemo(() => (hasNext ? afterFavorites(games, week, ratings) : null), [games, week, ratings, hasNext])
-  // What changes if the favorites also win the week being shown.
-  const shown: Snapshot = showNext && next ? next : { games, standings, clinch, week }
-  const outcome = useMemo(
-    () => (shown.week <= LAST_REG_WEEK ? afterFavorites(shown.games, shown.week, ratings) : null),
-    [shown.games, shown.week, ratings],
+/** Week-by-week overview of the favorites' path to the end of the regular season. */
+function SeasonPath({ chain, selected, onSelect }: { chain: Snapshot[]; selected: number; onSelect: (i: number) => void }) {
+  const weeks = chain.slice(0, -1).map((s, i) => ({ s, i, rows: outcomeRows(s.clinch, chain[i + 1].clinch) }))
+  return (
+    <section className="panel season-path">
+      <h2>If the favorites win out</h2>
+      <p className="picker-sub">What happens each week through Week {LAST_REG_WEEK} if every favorite wins. Tap a week to see it.</p>
+      <div className="sp-list">
+        {weeks.map(({ s, i, rows }) => (
+          <button key={s.week} className={`sp-row ${i === selected ? 'on' : ''}`} onClick={() => onSelect(i)}>
+            <span className="sp-week">Wk {s.week}</span>
+            <span className="sp-teams">
+              {rows.length === 0 && <span className="muted small">No changes</span>}
+              {rows.map((r) => (
+                <span key={r.key} className={`sp-group ${r.tone}`} title={r.label}>
+                  <span className="sp-tag">{SHORT_LABEL[r.key]}</span>
+                  {r.teams.map((id) => (
+                    <TeamLogo key={id} team={id} size={18} />
+                  ))}
+                </span>
+              ))}
+            </span>
+          </button>
+        ))}
+      </div>
+    </section>
   )
-  const simCols = !showNext // the simulation reflects the real current week only
+}
+
+const SHORT_LABEL: Record<string, string> = { topSeed: '#1 seed', division: 'Division', playoffs: 'In', out: 'Out', divOut: 'Div out' }
+
+export function ClinchingView({ standings, clinch, games, ratings, week, pickCount, sim, simRunning }: Props) {
+  const [idx, setIdx] = useState(0)
+
+  // chain[0] = now; chain[i] = Week week+i after the favorites win every week before it.
+  // The last entry is the end of the regular season (after Week 18).
+  const chain = useMemo(() => {
+    const out: Snapshot[] = [{ games, standings, clinch, week }]
+    for (let w = week; w <= LAST_REG_WEEK; w++) {
+      const prev = out[out.length - 1]
+      out.push(afterFavorites(prev.games, prev.week, ratings))
+    }
+    return out
+  }, [games, standings, clinch, week, ratings])
+  const lastIdx = chain.length - 2 // the Week 18 view (the final entry is only used for its outcome)
+  const sel = Math.min(idx, Math.max(lastIdx, 0))
+  const shown = chain[sel]
+  const after = chain[sel + 1] as Snapshot | undefined
+  const winners = after ? favoritePicksWinners(shown.games, shown.week, ratings) : []
+  const ahead = sel > 0
+  const simCols = !ahead // the simulation reflects the real current week only
   const cols = simCols ? 11 : 8
+
+  // Keep the selected week's button visible when the toggle scrolls sideways (phones).
+  const toggleRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = toggleRef.current
+    const btn = el?.querySelector<HTMLElement>('button.on')
+    if (el && btn) el.scrollTo({ left: btn.offsetLeft - (el.clientWidth - btn.offsetWidth) / 2, behavior: 'smooth' })
+  }, [sel])
 
   return (
     <>
-      <div className="seg clinch-week-toggle">
-        <button className={!showNext ? 'on' : ''} onClick={() => setView('this')}>
-          This week · Wk {week}
-        </button>
-        <button className={showNext ? 'on' : ''} onClick={() => setView('next')} disabled={!hasNext}>
-          Next week · Wk {week + 1}
-        </button>
+      <div className="seg clinch-week-toggle" ref={toggleRef}>
+        {chain.slice(0, lastIdx + 1).map((s, i) => (
+          <button key={s.week} className={i === sel ? 'on' : ''} onClick={() => setIdx(i)}>
+            {i === 0 ? `This week · Wk ${s.week}` : `Wk ${s.week}`}
+          </button>
+        ))}
       </div>
 
-      {showNext && (
+      {ahead && (
         <p className="clinch-next-note">
-          Showing Week {week + 1} as if <b>the favorite wins every remaining Week {week} game</b>
+          Showing Week {shown.week} as if{' '}
+          <b>the favorite wins every remaining game {sel === 1 ? `in Week ${week}` : `in Weeks ${week}–${shown.week - 1}`}</b>
           {pickCount ? ' (your own picks are kept)' : ''}. Pick games on the Standings &amp; Picks tab to change it.
         </p>
       )}
 
-      {outcome && <FavoritesOutcome before={shown.clinch} after={outcome.clinch} week={shown.week} winners={outcome.winners} />}
+      {after && <FavoritesOutcome before={shown.clinch} after={after.clinch} week={shown.week} winners={winners} />}
+
+      {chain.length > 2 && <SeasonPath chain={chain} selected={sel} onSelect={setIdx} />}
 
       <section className="panel intro">
         <h2>Clinching scenarios: Week {shown.week}</h2>
         <p>
           Based on real results{pickCount ? ` plus your ${pickCount} game pick${pickCount === 1 ? '' : 's'}` : ''}
-          {view === 'next' && hasNext ? `, with the favorites winning Week ${week}` : ''}. Pick games on the main tab to move forward a week
-          and see what changes.
+          {ahead ? `, with the favorites winning ${sel === 1 ? `Week ${week}` : `Weeks ${week}–${shown.week - 1}`}` : ''}. Pick games on the
+          main tab to move forward a week and see what changes.
         </p>
         <p className="muted small">
           Math is conservative: a team only shows as clinched when no combination of results can catch it, even if every tiebreaker went
