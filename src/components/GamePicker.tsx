@@ -1,5 +1,7 @@
 import { TEAM_BY_ID } from '../data/teams'
+import { favorite, spreadText } from '../lib/matchup'
 import { isFinal } from '../lib/standings'
+import { kickoffCT } from '../lib/time'
 import type { Game, GamePick, GamePicks } from '../types'
 import { TeamLogo } from './TeamLogo'
 
@@ -22,6 +24,8 @@ function GameRow({ game, pick, onPick }: { game: Game; pick?: GamePick; onPick: 
         : 'tie'
     : pick
 
+  const fav = final ? null : favorite(game)
+
   const side = (which: 'away' | 'home') => {
     const id = which === 'home' ? game.home : game.away
     const team = TEAM_BY_ID.get(id)
@@ -36,25 +40,33 @@ function GameRow({ game, pick, onPick }: { game: Game; pick?: GamePick; onPick: 
       >
         <TeamLogo team={id} size={24} title={false} />
         <span className="gp-name">{team?.name ?? id}</span>
+        {fav === id && (
+          <span className="gp-fav" title="Betting favorite">
+            FAV
+          </span>
+        )}
         {final && <span className="gp-score">{score}</span>}
       </button>
     )
   }
 
   return (
-    <div className={`gp-row ${final ? 'final' : ''}`}>
-      {side('away')}
-      {final ? (
-        <span className="gp-mid">{game.overtime ? 'F/OT' : 'FINAL'}</span>
-      ) : (
-        <button
-          className={`gp-mid tie ${pick === 'tie' ? 'on' : ''}`}
-          onClick={() => onPick(game.id, pick === 'tie' ? null : 'tie')}
-        >
-          TIE
-        </button>
-      )}
-      {side('home')}
+    <div className={`gp-game ${final ? 'final' : ''}`}>
+      <div className="gp-meta">
+        <span>{kickoffCT(game)}</span>
+        {!final && <span className="gp-line">{spreadText(game)}</span>}
+      </div>
+      <div className="gp-row">
+        {side('away')}
+        {final ? (
+          <span className="gp-mid">{game.overtime ? 'F/OT' : 'FINAL'}</span>
+        ) : (
+          <button className={`gp-mid tie ${pick === 'tie' ? 'on' : ''}`} onClick={() => onPick(game.id, pick === 'tie' ? null : 'tie')}>
+            TIE
+          </button>
+        )}
+        {side('home')}
+      </div>
     </div>
   )
 }
@@ -79,12 +91,7 @@ export function GamePicker({ games, picks, onPick, week, weeks, onWeek }: Props)
             </option>
           ))}
         </select>
-        <button
-          className="icon-btn"
-          disabled={i >= weeks.length - 1}
-          onClick={() => onWeek(weeks[i + 1])}
-          aria-label="Next week"
-        >
+        <button className="icon-btn" disabled={i >= weeks.length - 1} onClick={() => onWeek(weeks[i + 1])} aria-label="Next week">
           ›
         </button>
         <span className="gp-count">{open.length ? `${pickedHere}/${open.length} picked` : 'Complete'}</span>
@@ -105,7 +112,8 @@ export function GamePicker({ games, picks, onPick, week, weeks, onWeek }: Props)
         ))}
       </div>
       <div className="gp-foot muted small">
-        Click a team to pick the winner. Click any logo elsewhere for that team's remaining schedule.
+        Click a team to pick the winner. <span className="gp-fav">FAV</span> marks the betting favorite. Click any logo elsewhere for that
+        team's remaining schedule.
       </div>
     </section>
   )

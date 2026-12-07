@@ -133,4 +133,12 @@ export function favorite(g: Game): string | null {
   return null
 }
 
+/** "BUF -3.5", "Pick’em" or "No line". */
+export function spreadText(g: Game) {
+  if (g.spread == null) return 'No line'
+  if (g.spread === 0) return 'Pick’em'
+  const fav = g.spread > 0 ? g.home : g.away
+  return `${fav} -${Math.abs(g.spread)}`
+}
+
 export const formatML = (ml: number | null | undefined) => (ml == null ? '—' : ml > 0 ? `+${ml}` : String(ml))

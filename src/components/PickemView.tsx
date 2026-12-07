@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react'
 import { HISTORY, INJURIES } from '../data/context'
 import { TEAM_BY_ID } from '../data/teams'
-import { favorite, fiveYear, formatML, headToHead, impliedProbs, matchupNotes, ordinal, teamStats } from '../lib/matchup'
+import { favorite, fiveYear, spreadText, formatML, headToHead, impliedProbs, matchupNotes, ordinal, teamStats } from '../lib/matchup'
 import { formatWLT, isFinal, type Standings } from '../lib/standings'
 import { kickoffCT } from '../lib/time'
 import { useIsPhone } from '../lib/useMediaQuery'
@@ -21,13 +21,6 @@ interface Props {
 type PickemPicks = Record<string, string> // game id -> team id
 
 const pctText = (p: number) => `${Math.round(p * 100)}%`
-
-function spreadText(g: Game) {
-  if (g.spread == null) return 'No line'
-  if (g.spread === 0) return 'Pick’em'
-  const fav = g.spread > 0 ? g.home : g.away
-  return `${fav} -${Math.abs(g.spread)}`
-}
 
 function InjuryList({ team }: { team: string }) {
   const list = (INJURIES.teams[team] ?? []).filter((i) => i.status !== 'Questionable' || i.key)
