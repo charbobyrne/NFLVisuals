@@ -955,7 +955,16 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
 @media (hover: hover) { .home-news-item:hover .home-news-head { color: var(--accent); } }
 .home-legend { margin-top: 0.6rem; }
 .home-foot { text-align: center; margin: 0.5rem 0 1rem; }
-.home-cta { width: 100%; margin-top: 0.7rem; padding: 0.7rem; font-weight: 700; }
+.home-cta {
+  display: flex; align-items: center; gap: 0.7rem; width: 100%; margin-top: 0.7rem; padding: 0.65rem 0.8rem; text-align: left;
+  background: var(--panel-2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; font-weight: 500;
+}
+.home-cta:active { background: rgba(96, 165, 250, 0.08); border-color: var(--accent); }
+.home-cta-icon { font-size: 1.3rem; }
+.home-cta-text { display: flex; flex-direction: column; gap: 0.1rem; flex: 1; min-width: 0; }
+.home-cta-text b { color: var(--text-h); font-size: 0.9rem; }
+.home-cta-text span { color: var(--muted); font-size: 0.75rem; }
+.home-cta-arrow { color: var(--accent); font-size: 1.4rem; line-height: 1; }
 .home-showall { width: 100%; margin-top: 0.6rem; padding: 0.6rem; }
 
 .hg-weeknav { display: flex; align-items: center; gap: 0.4rem; flex-wrap: wrap; }

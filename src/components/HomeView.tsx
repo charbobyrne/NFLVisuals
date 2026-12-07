@@ -333,7 +333,12 @@ function PlayoffPicture({ seeds, games, clinch, go }: Pick<Props, 'seeds' | 'gam
             ))}
           </div>
           <button className="home-cta" onClick={() => go('bracket')}>
-            🏆 See the full bracket and pick every game ›
+            <span className="home-cta-icon">🏆</span>
+            <span className="home-cta-text">
+              <b>Explore the full bracket</b>
+              <span>Tap through each round and pick who advances</span>
+            </span>
+            <span className="home-cta-arrow">›</span>
           </button>
         </>
       ) : (
