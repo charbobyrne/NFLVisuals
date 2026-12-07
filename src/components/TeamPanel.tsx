@@ -10,6 +10,8 @@ import { dateCT, kickoffCT, kickoffDate, timeCT } from '../lib/time'
 interface Props {
   teamId: string
   onClose: () => void
+  /** Open a finished game in Game Day. */
+  onOpenGame: (g: Game) => void
   games: Game[] // real games (no picks applied)
   picks: GamePicks
   onPick: (gameId: string, pick: GamePick | null) => void
@@ -20,7 +22,7 @@ interface Props {
 const shortDate = (g: Game) => dateCT(kickoffDate(g), { month: 'short', day: 'numeric' })
 
 /** Slide-in panel: a team's remaining schedule (with W/L/T picks) and results so far. */
-export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, clinch }: Props) {
+export function TeamPanel({ teamId, onClose, onOpenGame, games, picks, onPick, standings, clinch }: Props) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
     window.addEventListener('keydown', onKey)
@@ -31,9 +33,7 @@ export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, cl
   const me = standings.byId.get(teamId)
   if (!team || !me) return null
 
-  const mine = games
-    .filter((g) => g.gameType === 'REG' && (g.home === teamId || g.away === teamId))
-    .sort((a, b) => a.week - b.week)
+  const mine = games.filter((g) => g.gameType === 'REG' && (g.home === teamId || g.away === teamId)).sort((a, b) => a.week - b.week)
   const remaining = mine.filter((g) => !isFinal(g))
   const played = mine.filter(isFinal)
   const rank = conferenceRanking(standings, team.conference).find((s) => s.standing.team.id === teamId)
@@ -88,7 +88,10 @@ export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, cl
         )}
 
         <h3 className="tp-section">
-          Remaining games <span className="muted">({remaining.length} · {homeLeft} home, {remaining.length - homeLeft} away)</span>
+          Remaining games{' '}
+          <span className="muted">
+            ({remaining.length} · {homeLeft} home, {remaining.length - homeLeft} away)
+          </span>
         </h3>
         {remaining.length === 0 && <p className="muted small">Regular season complete.</p>}
         <div className="tp-games">
@@ -120,7 +123,9 @@ export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, cl
           })}
         </div>
 
-        <h3 className="tp-section">Results</h3>
+        <h3 className="tp-section">
+          Results <span className="muted">· tap a game to open it in Game Day</span>
+        </h3>
         <div className="tp-games">
           {played.map((g) => {
             const home = g.home === teamId
@@ -129,7 +134,15 @@ export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, cl
             const theirs = home ? g.awayScore! : g.homeScore!
             const r = ours > theirs ? 'W' : ours < theirs ? 'L' : 'T'
             return (
-              <div key={g.id} className="tp-game played">
+              <div
+                key={g.id}
+                className="tp-game played clickable"
+                role="button"
+                tabIndex={0}
+                title="Open this game in Game Day"
+                onClick={() => onOpenGame(g)}
+                onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && (e.preventDefault(), onOpenGame(g))}
+              >
                 <span className="tp-week">Wk {g.week}</span>
                 <span className="tp-date">{shortDate(g)}</span>
                 <span className={`ha ${home ? 'home' : 'away'}`}>{home ? 'HOME' : 'AWAY'}</span>
@@ -138,6 +151,9 @@ export function TeamPanel({ teamId, onClose, games, picks, onPick, standings, cl
                 <span className={`tp-result ${r}`}>
                   {r} {ours}-{theirs}
                   {g.overtime ? ' OT' : ''}
+                </span>
+                <span className="tp-open" aria-hidden="true">
+                  ›
                 </span>
               </div>
             )

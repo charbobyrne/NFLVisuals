@@ -1171,3 +1171,10 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
   .gd-clip { margin-left: 0; margin-top: 0.2rem; }
   .gd-score-text { display: flex; flex-direction: column; align-items: flex-start; }
 }
+.gd-clip-dot { color: #93c5fd; font-size: 0.7rem; margin-left: auto; }
+.gd-plays .gd-clip { margin-left: 0.4rem; }
+
+/* Team schedule: finished games open in Game Day */
+.tp-game.played.clickable { grid-template-columns: 2.6rem 3.4rem 3.2rem 1.1rem minmax(0, 1fr) auto 0.8rem; cursor: pointer; border-radius: 6px; }
+.tp-game.played.clickable:hover, .tp-game.played.clickable:focus-visible { background: var(--panel-2); outline: none; }
+.tp-open { color: var(--muted); font-weight: 700; text-align: right; }

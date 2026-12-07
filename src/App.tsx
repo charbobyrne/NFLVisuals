@@ -20,7 +20,7 @@ import { applyPicks, computeStandings, conferenceRanking, currentWeek, isFinal, 
 import { OpenTeamContext } from './lib/teamPanel'
 import { useLocalStorage } from './lib/useLocalStorage'
 import { useSeasonSim } from './lib/useSeasonSim'
-import type { Conference, GamePick, GamePicks, PlayoffSeed, SeasonData } from './types'
+import type { Conference, Game, GamePick, GamePicks, PlayoffSeed, SeasonData } from './types'
 
 /** Season data baked into this build (the site rebuilds itself on a schedule). */
 const SEASON = bundledSeason as SeasonData
@@ -81,6 +81,15 @@ function App() {
   // A game picked on Home, opened when its tab mounts.
   const [focus, setFocus] = useState<HomeFocus | null>(null)
   const closeTeam = useCallback(() => setOpenTeam(null), [])
+  // A finished game picked from a team's schedule: open it in Game Day.
+  const openGame = useCallback((g: Game) => {
+    setOpenTeam(null)
+    setFocus({ gameId: g.id, week: g.week })
+    setTab('gameday')
+    window.scrollTo({ top: 0 })
+  }, [setTab])
+  const focusedGame = focus?.gameId ? season.games.find((g) => g.id === focus.gameId) : undefined
+  const gameDayMatch = focusedGame ? { week: focusedGame.week, away: focusedGame.away, home: focusedGame.home } : undefined
   const weeks = useMemo(() => regularSeasonWeeks(season.games), [season])
 
   // Real results + user picks drive everything below.
@@ -233,7 +242,14 @@ function App() {
           )}
           {tab === 'fantasy' && <FantasyView games={season.games} />}
           {tab === 'facts' && <FactsView games={season.games} />}
-          {tab === 'gameday' && <GameDayView season={season} initialGame={focus?.espnId} />}
+          {tab === 'gameday' && (
+            <GameDayView
+              key={focus ? `${focus.espnId ?? ''}|${focus.gameId ?? ''}` : 'live'}
+              season={season}
+              initialGame={focus?.espnId}
+              initialMatch={gameDayMatch}
+            />
+          )}
           {tab === 'pickem' && (
             <PickemView
               season={season.season}
@@ -264,6 +280,7 @@ function App() {
         <TeamPanel
           teamId={openTeam}
           onClose={closeTeam}
+          onOpenGame={openGame}
           games={season.games}
           picks={picks}
           onPick={onPick}

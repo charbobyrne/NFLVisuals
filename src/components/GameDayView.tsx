@@ -3,7 +3,17 @@ import { endzoneGames } from '../lib/endzone'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { INJURIES } from '../data/context'
 import { TEAM_BY_ID, TEAMS } from '../data/teams'
-import { fetchScoreboard, fetchSummary, type BoxTable, type Drive, type GameSummary, type LiveGame, type Scoreboard } from '../lib/espnLive'
+import {
+  fetchScoreboard,
+  fetchWeekScoreboard,
+  fetchSummary,
+  type BoxTable,
+  type Drive,
+  type GameSummary,
+  type GameVideo,
+  type LiveGame,
+  type Scoreboard,
+} from '../lib/espnLive'
 import { matchupNotes, profileLine } from '../lib/matchup'
 import { applyPicks, computeStandings, formatWLT, isFinal, playoffSeeds } from '../lib/standings'
 import { dayTimeCT } from '../lib/time'
@@ -12,7 +22,7 @@ import { useLocalStorage } from '../lib/useLocalStorage'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import type { Conference, Game, GamePicks, SeasonData, Team } from '../types'
 import { sourcesDisagree } from '../lib/lineCheck'
-import { isHighlights, matchScoringVideos } from '../lib/playVideos'
+import { isHighlights, matchGameVideos } from '../lib/playVideos'
 import { CoachesMindBox, CoachesMindFull } from './CoachesMind'
 import { LineDisagreement } from './LineCheck'
 import { TeamChip } from './TeamChip'
@@ -277,8 +287,17 @@ const PERIOD = (p: number) => (p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`)
 
 const clipLen = (secs: number) => (secs ? `${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}` : '')
 
-function Scoring({ s }: { s: GameSummary }) {
-  const clips = useMemo(() => matchScoringVideos(s.scoring, s.videos), [s.scoring, s.videos])
+/** Small "▶ Video 0:18" link to an ESPN clip. */
+function ClipLink({ v }: { v: GameVideo | undefined }) {
+  if (!v) return null
+  return (
+    <a className="gd-clip" href={v.url} target="_blank" rel="noopener noreferrer" title={v.headline} onClick={(e) => e.stopPropagation()}>
+      ▶ Video {clipLen(v.duration)}
+    </a>
+  )
+}
+
+function Scoring({ s, clips }: { s: GameSummary; clips: Map<string, GameVideo> }) {
   const highlights = s.videos.find(isHighlights)
   if (!s.scoring.length) return <div className="muted small">No scoring yet.</div>
   return (
@@ -297,11 +316,7 @@ function Scoring({ s }: { s: GameSummary }) {
           </span>
           <span className="gd-score-text">
             {p.text}
-            {clips[i] && (
-              <a className="gd-clip" href={clips[i]!.url} target="_blank" rel="noopener noreferrer" title={clips[i]!.headline}>
-                ▶ Video {clipLen(clips[i]!.duration)}
-              </a>
-            )}
+            <ClipLink v={clips.get(p.id)} />
           </span>
           <span className="gd-score-tally">
             {p.away}–{p.home}
@@ -313,7 +328,7 @@ function Scoring({ s }: { s: GameSummary }) {
   )
 }
 
-function DriveList({ drives }: { drives: Drive[] }) {
+function DriveList({ drives, clips }: { drives: Drive[]; clips: Map<string, GameVideo> }) {
   const [open, setOpen] = useState<string | null>(null)
   if (!drives.length) return <div className="muted small">No drives yet.</div>
   return (
@@ -327,16 +342,21 @@ function DriveList({ drives }: { drives: Drive[] }) {
               {d.description}
               {d.start && ` · from ${d.start}`}
             </span>
+            {d.plays.some((p) => clips.has(p.id)) && (
+              <span className="gd-clip-dot" title="Has video">
+                ▶
+              </span>
+            )}
             <span className="muted small gd-caret">{open === d.id ? '▾' : '▸'}</span>
           </button>
-          {open === d.id && <PlayList plays={d.plays} />}
+          {open === d.id && <PlayList plays={d.plays} clips={clips} />}
         </div>
       ))}
     </div>
   )
 }
 
-function PlayList({ plays, limit }: { plays: Drive['plays']; limit?: number }) {
+function PlayList({ plays, limit, clips }: { plays: Drive['plays']; limit?: number; clips: Map<string, GameVideo> }) {
   const list = [...plays].reverse().slice(0, limit)
   return (
     <ol className="gd-plays">
@@ -346,7 +366,10 @@ function PlayList({ plays, limit }: { plays: Drive['plays']; limit?: number }) {
             {PERIOD(p.period)} {p.clock}
             {p.downDistance && ` · ${p.downDistance}`}
           </span>
-          <span>{p.text}</span>
+          <span>
+            {p.text}
+            <ClipLink v={clips.get(p.id)} />
+          </span>
         </li>
       ))}
     </ol>
@@ -433,6 +456,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
   const recentPlays = s?.currentDrive?.plays.length ? s.currentDrive.plays : (s?.drives.at(-1)?.plays ?? [])
   const [mind, setMind] = useState(false)
   const allDrives = useMemo(() => (s ? [...s.drives, ...(s.currentDrive ? [s.currentDrive] : [])] : []), [s])
+  const clips = useMemo(() => (s ? matchGameVideos(s.scoring, allDrives, s.videos) : new Map<string, GameVideo>()), [s, allDrives])
   const openMind = () => {
     setMind(true)
     requestAnimationFrame(() => document.querySelector('.gd-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
@@ -575,7 +599,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
                 {s.currentDrive.start && ` · started at ${s.currentDrive.start}`}
               </div>
             )}
-            <PlayList plays={recentPlays} limit={6} />
+            <PlayList plays={recentPlays} limit={6} clips={clips} />
           </section>
           <section className="panel">
             <div className="round-title">Team stats</div>
@@ -587,11 +611,11 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
           </section>
           <section className="panel">
             <div className="round-title">Scoring summary</div>
-            <Scoring s={s} />
+            <Scoring s={s} clips={clips} />
           </section>
           <section className="panel">
             <div className="round-title">Drives</div>
-            <DriveList drives={s.drives} />
+            <DriveList drives={s.drives} clips={clips} />
           </section>
           <section className="panel gd-span">
             <div className="round-title">Box score</div>
@@ -695,8 +719,28 @@ function scoreboardInterval(b: Scoreboard | null) {
   return soon ? 30_000 : 5 * 60_000
 }
 
-export function GameDayView({ season, initialGame }: { season: SeasonData; initialGame?: string }) {
-  const board = usePolling(fetchScoreboard, scoreboardInterval)
+/** A finished game to open, from a team's schedule (any week). */
+export interface GameDayMatch {
+  week: number
+  away: string
+  home: string
+}
+
+export function GameDayView({
+  season,
+  initialGame,
+  initialMatch,
+}: {
+  season: SeasonData
+  initialGame?: string
+  initialMatch?: GameDayMatch
+}) {
+  // null = ESPN's current scoreboard; a number = that regular-season week.
+  const [week, setWeek] = useState<number | null>(initialMatch?.week ?? null)
+  const board = usePolling(
+    (signal) => (week == null ? fetchScoreboard(signal) : fetchWeekScoreboard(season.season, week, signal)),
+    scoreboardInterval,
+  )
   const [picks] = useLocalStorage<Record<string, string>>(`nflv.pickem.${season.season}`, {})
   const [selected, setSelected] = useState<string | null>(initialGame ?? null)
   // On phones the game list sits above the details, so jump down to the game that was tapped.
@@ -707,7 +751,7 @@ export function GameDayView({ season, initialGame }: { season: SeasonData; initi
     }
   }
   // Opened from Home with a game: once the scoreboard loads, jump to that game's details.
-  const jumped = useRef(!initialGame)
+  const jumped = useRef(!initialGame && !initialMatch)
   const loaded = !!board.data
   useEffect(() => {
     if (jumped.current || !loaded) return
@@ -726,8 +770,13 @@ export function GameDayView({ season, initialGame }: { season: SeasonData; initi
     const ours = matchGame(season.games, g)
     return ours ? picks[ours.id] : undefined
   }
+  const matched = initialMatch && games.find((g) => g.away.team === initialMatch.away && g.home.team === initialMatch.home)
   const current =
-    games.find((g) => g.id === selected) ?? games.find((g) => g.state === 'in') ?? games.find((g) => g.state === 'pre') ?? games.at(-1)
+    games.find((g) => g.id === selected) ??
+    (selected == null ? matched : undefined) ??
+    games.find((g) => g.state === 'in') ??
+    games.find((g) => g.state === 'pre') ??
+    games.at(-1)
   const live = games.filter((g) => g.state === 'in').length
   // ENDZONE only exists when several games are on at once.
   const ezGames = useMemo(() => endzoneGames(games), [games])
@@ -771,6 +820,18 @@ export function GameDayView({ season, initialGame }: { season: SeasonData; initi
                 ENDZONE
               </button>
             </div>
+          )}
+          {week != null && (
+            <button
+              className="secondary"
+              onClick={() => {
+                setWeek(null)
+                setSelected(null)
+                board.refresh()
+              }}
+            >
+              ← This week’s games
+            </button>
           )}
           <button className="secondary" style={{ marginLeft: 'auto' }} onClick={board.refresh}>
             ↻ Refresh

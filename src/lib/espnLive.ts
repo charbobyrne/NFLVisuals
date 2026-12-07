@@ -167,6 +167,7 @@ export interface LeaderLine {
 }
 
 export interface ScoringPlay {
+  id: string // same id as the play in the drives
   team: string
   type: string
   text: string
@@ -356,6 +357,7 @@ export function parseSummary(j: Json): GameSummary {
     stats,
     leaders: { away: leadersFor(awayEspn), home: leadersFor(homeEspn) },
     scoring: (j.scoringPlays ?? []).map((s: Json) => ({
+      id: String(s.id ?? ''),
       team: teamId(s.team?.abbreviation),
       type: s.type?.abbreviation ?? s.type?.text ?? '',
       text: s.text,
