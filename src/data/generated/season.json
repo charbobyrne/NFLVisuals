@@ -1,6 +1,6 @@
 {
   "season": 2026,
-  "fetchedAt": "2026-12-07T00:07:55.883Z",
+  "fetchedAt": "2026-12-07T00:12:05.147Z",
   "sourceUpdatedAt": null,
   "source": "nflverse/nfldata",
   "games": [
@@ -3208,8 +3208,8 @@
       "gametime": "16:05",
       "away": "MIA",
       "home": "DEN",
-      "awayScore": null,
-      "homeScore": null,
+      "awayScore": 10,
+      "homeScore": 41,
       "overtime": false,
       "divGame": false,
       "spread": 16.5,

@@ -3,27 +3,60 @@ const SOURCES = [
     label: 'Team names, colors & logos',
     name: 'nflverse/nflverse-pbp (teams_colors_logos.csv)',
     href: 'https://github.com/nflverse/nflverse-pbp/blob/master/teams_colors_logos.csv',
+    used: 'Every tab',
   },
   {
-    label: 'Schedules & scores',
+    label: 'Schedules, scores & betting lines',
     name: 'nflverse/nfldata (games.csv)',
     href: 'https://github.com/nflverse/nfldata',
+    used: 'Standings & Picks, Clinching, Bracket, Pick’em, 5-year history, NFL Facts game records',
   },
   {
-    label: 'Team & player stats, injury reports',
-    name: 'nflverse/nflverse-data (stats_team, stats_player, injuries)',
-    href: 'https://github.com/nflverse/nflverse-data/releases',
+    label: 'Team weekly stats',
+    name: 'nflverse/nflverse-data (stats_team)',
+    href: 'https://github.com/nflverse/nflverse-data/releases/tag/stats_team',
+    used: 'Team offense/defense ranks, sacks, takeaways, kicking & penalties (Pick’em, Fantasy, NFL Facts)',
+  },
+  {
+    label: 'Player weekly stats',
+    name: 'nflverse/nflverse-data (stats_player)',
+    href: 'https://github.com/nflverse/nflverse-data/releases/tag/stats_player',
+    used: 'NFL Facts leader tables, fantasy points allowed, key-player flags on injury reports',
+  },
+  {
+    label: 'Injury reports',
+    name: 'nflverse/nflverse-data (injuries)',
+    href: 'https://github.com/nflverse/nflverse-data/releases/tag/injuries',
+    used: 'Pick’em and Fantasy',
   },
   {
     label: 'Fantasy projections, analyst outlooks & headlines',
     name: 'ESPN Fantasy / ESPN.com (public feeds)',
     href: 'https://fantasy.espn.com/football/',
+    used: 'Fantasy',
   },
   {
     label: 'Project source code',
     name: 'charbobyrne/NFLVisuals',
     href: 'https://github.com/charbobyrne/NFLVisuals',
   },
+]
+
+const FEATURES = [
+  ['Standings & Picks', 'pick any game to see how the standings, playoff seeds and bracket change; randomize or simulate the “if the season ended today” bracket.'],
+  ['Clinching', 'who has clinched, who can clinch this week, what has to happen, and simulated odds of clinching in future weeks.'],
+  ['Bracket', 'pick your own playoff bracket from the live playoff field.'],
+  ['Fantasy', 'top fantasy players with start/sit calls, matchups, projections, outlooks and news.'],
+  ['Pick’em', 'spreads, moneylines, the favored team, matchup notes, history and significant injuries for every game.'],
+  ['NFL Facts', 'quick facts and sortable rankings for teams, quarterbacks, running backs, receivers, tight ends, defenders and kickers.'],
+]
+
+const METHODS = [
+  'Standings follow the official NFL tiebreaking procedures (head-to-head, division, common games, conference, strength of victory, strength of schedule).',
+  'Win probabilities for simulations come from the Vegas spread when a line exists, otherwise from point-differential team ratings plus home field.',
+  'Quarterbacks are ranked by the NFL passer rating formula; leader tables only include qualified players (minimums scale with games played).',
+  'Defensive “impact” is this site’s own weighting of tackles, tackles for loss, sacks, QB hits, interceptions, passes defended, forced fumbles and touchdowns.',
+  'Fantasy verdicts summarize ESPN’s projections and analyst outlooks; they are not this site’s own predictions.',
 ]
 
 export function AboutPage() {
@@ -37,6 +70,15 @@ export function AboutPage() {
         solely for identification and informational purposes.
       </p>
 
+      <h3>What’s here</h3>
+      <ul className="sources">
+        {FEATURES.map(([name, desc]) => (
+          <li key={name}>
+            <b>{name}</b>: {desc}
+          </li>
+        ))}
+      </ul>
+
       <h3>Data sources</h3>
       <ul className="sources">
         {SOURCES.map((s) => (
@@ -45,12 +87,22 @@ export function AboutPage() {
             <a href={s.href} target="_blank" rel="noreferrer">
               {s.name}
             </a>
+            {s.used && <div className="muted small source-used">Used for: {s.used}</div>}
           </li>
         ))}
       </ul>
+
+      <h3>How the numbers work</h3>
+      <ul className="sources methods">
+        {METHODS.map((m) => (
+          <li key={m}>{m}</li>
+        ))}
+      </ul>
+
       <p className="muted small">
-        Data is pulled from nflverse by <code>npm run update-data</code>; the banner at the top of every page shows when
-        it was last refreshed. Thanks to the nflverse project for making NFL data openly available.
+        Data is pulled by <code>npm run update-data</code> (or the Update data button); the banner at the top of every
+        page shows when it was last refreshed. Betting lines are shown for information only. Thanks to the nflverse
+        project for making NFL data openly available.
       </p>
     </section>
   )

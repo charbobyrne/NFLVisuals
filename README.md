@@ -29,6 +29,19 @@ src/
   App.tsx                # top-level layout and state
 ```
 
+## Data sources
+
+| Data | Source | Used for |
+|---|---|---|
+| Team names, colors, logos | [nflverse-pbp teams_colors_logos.csv](https://github.com/nflverse/nflverse-pbp/blob/master/teams_colors_logos.csv) | Every tab |
+| Schedules, scores, betting lines | [nflverse/nfldata games.csv](https://github.com/nflverse/nfldata) | Standings, clinching, bracket, pick'em, 5-year history |
+| Team weekly stats | [nflverse-data stats_team](https://github.com/nflverse/nflverse-data/releases/tag/stats_team) | Team ranks, sacks, takeaways, kicking, penalties |
+| Player weekly stats | [nflverse-data stats_player](https://github.com/nflverse/nflverse-data/releases/tag/stats_player) | NFL Facts leaders, fantasy points allowed, key injuries |
+| Injury reports | [nflverse-data injuries](https://github.com/nflverse/nflverse-data/releases/tag/injuries) | Pick'em, Fantasy |
+| Fantasy projections, outlooks, news | ESPN Fantasy / ESPN.com public feeds | Fantasy |
+
+This is an independent, noncommercial portfolio project, not affiliated with the NFL or its teams. See the in-app About page for the full disclaimer.
+
 ## Roadmap
 
 - [x] Live 2026 schedule + scores (nflverse) with last-updated banner

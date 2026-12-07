@@ -217,6 +217,9 @@ button.gp-mid.tie.on { background: var(--gold); color: #111; border-color: var(-
 .about p { line-height: 1.6; }
 .about h3 { margin-top: 1.25rem; font-size: 1rem; }
 .sources { padding-left: 1.2rem; line-height: 1.9; }
+.source-used { line-height: 1.4; margin-bottom: 0.35rem; }
+.methods { line-height: 1.6; }
+.methods li { margin-bottom: 0.3rem; }
 a { color: #93c5fd; }
 .site-footer {
   display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; padding-top: 1rem;
