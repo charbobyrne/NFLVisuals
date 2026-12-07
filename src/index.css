@@ -343,6 +343,8 @@ a { color: #93c5fd; }
 .pk-ranks b { color: var(--text-h); font-size: 0.85rem; }
 .pk-pick { background: var(--panel); border: 1px solid var(--border); color: var(--text-h); font-weight: 700; }
 .pk-pick.on { background: var(--accent); border-color: var(--accent); }
+.pk-side.game-won { background: rgba(52, 211, 153, 0.1); border-color: rgba(52, 211, 153, 0.35); border-top-color: var(--team); box-shadow: none; }
+.pk-side.game-lost { background: rgba(248, 113, 113, 0.08); border-color: rgba(248, 113, 113, 0.3); border-top-color: var(--team); box-shadow: none; }
 .pk-side.won .pk-pick.on { background: var(--green); border-color: var(--green); color: #052e1c; }
 .pk-side.lost .pk-pick.on { background: var(--red); border-color: var(--red); color: #3b0a0a; }
 .pk-side.picked { outline: 2px solid var(--accent); outline-offset: 1px; }

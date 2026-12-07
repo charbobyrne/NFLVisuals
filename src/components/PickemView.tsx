@@ -81,9 +81,13 @@ function TeamSide({
   const home = game.home === id
   const ml = home ? game.homeMoneyline : game.awayMoneyline
   const final = isFinal(game)
+  const mine = home ? game.homeScore : game.awayScore
+  const theirs = home ? game.awayScore : game.homeScore
+  // Finished games: tint the winner green and the loser red (ties stay neutral).
+  const outcome = final && mine != null && theirs != null && mine !== theirs ? (mine > theirs ? 'game-won' : 'game-lost') : ''
   return (
     <div
-      className={`pk-side ${fav ? 'fav' : ''} ${picked ? 'picked' : ''} ${result ?? ''}`}
+      className={`pk-side ${fav ? 'fav' : ''} ${picked ? 'picked' : ''} ${result ?? ''} ${outcome}`}
       style={{ '--team': team.color } as CSSProperties}
     >
       {fav && <span className="fav-badge">FAVORED</span>}
