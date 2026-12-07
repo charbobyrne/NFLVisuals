@@ -1182,3 +1182,22 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
 @media (min-width: 1101px) {
   .gd-grid > .gd-span ~ .cm-box { order: 3; }
 }
+
+/* ---------- iOS home-screen app: keep clear of the status bar / notch ----------
+   index.html uses viewport-fit=cover + a translucent status bar, so the page draws
+   under the clock. env(safe-area-inset-top) is 0 in a normal browser tab. */
+:root { --safe-top: env(safe-area-inset-top, 0px); }
+body::before {
+  content: ''; position: fixed; top: 0; left: 0; right: 0; height: var(--safe-top);
+  background: var(--bg); z-index: 45; pointer-events: none;
+}
+.app { padding-top: calc(1rem + var(--safe-top)); }
+.gd-list { top: calc(0.5rem + var(--safe-top)); max-height: calc(100vh - 1rem - var(--safe-top)); }
+.pk-card.focused, .gd-main, .ff-row { scroll-margin-top: calc(3.5rem + var(--safe-top)); }
+.team-panel { padding-top: calc(1.25rem + var(--safe-top)); }
+.tp-close { top: calc(0.6rem + var(--safe-top)); }
+@media (max-width: 640px) {
+  .app { padding-top: calc(0.5rem + var(--safe-top)); }
+  .tabs { top: var(--safe-top); }
+  .gd-main, .gd-list { scroll-margin-top: calc(56px + var(--safe-top)); }
+}
