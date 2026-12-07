@@ -13,9 +13,11 @@ import {
   type BracketPicks,
   type Matchup,
   type PlayoffOdds,
+  type Round,
 } from '../lib/bracket'
 import { teamDragProps, useTeamDrop } from '../lib/dnd'
 import { matchupProb } from '../lib/ratings'
+import { useIsPhone } from '../lib/useMediaQuery'
 import { formatWLT } from '../lib/standings'
 import type { Conference, Game, PlayoffSeed } from '../types'
 import type { SeedDrop } from './CompactBracket'
@@ -57,14 +59,16 @@ interface SlotProps {
   prob?: number
   onPick: (m: Matchup, teamId: string) => void
   onDropTeam: (m: Matchup, slotSeed: PlayoffSeed | undefined, isTop: boolean, teamId: string) => void
+  /** Phones: tap-to-advance menu instead of drag & drop. */
+  onMore?: (m: Matchup, teamId: string) => void
 }
 
-function Slot({ m, s, isTop, prob, onPick, onDropTeam }: SlotProps) {
+function Slot({ m, s, isTop, prob, onPick, onDropTeam, onMore }: SlotProps) {
   const { over, dropProps } = useTeamDrop(m.locked ? undefined : (id) => onDropTeam(m, s, isTop, id))
   if (!s) {
     return (
       <div className={`ib-slot tbd ${over ? 'drag-over' : ''}`} {...dropProps}>
-        <span className="muted">Drop a team here</span>
+        <span className="muted">{onMore ? 'Waiting on earlier round' : 'Drop a team here'}</span>
       </div>
     )
   }
@@ -80,8 +84,8 @@ function Slot({ m, s, isTop, prob, onPick, onDropTeam }: SlotProps) {
       onClick={() => canPick && onPick(m, t.id)}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && canPick && (e.preventDefault(), onPick(m, t.id))}
       title={canPick ? `Click to pick ${t.name} · drag to a later round to advance them` : t.fullName}
-      {...teamDragProps(t.id)}
-      {...dropProps}
+      {...(onMore ? {} : teamDragProps(t.id))}
+      {...(onMore ? {} : dropProps)}
     >
       <span className="ib-seed">{s.seed}</span>
       <TeamLogo team={t} size={26} title={false} />
@@ -91,6 +95,18 @@ function Slot({ m, s, isTop, prob, onPick, onDropTeam }: SlotProps) {
       </span>
       {prob !== undefined && !m.winner && <span className="ib-prob">{pctText(prob)}</span>}
       {state === 'won' && <span className="ib-check">✓</span>}
+      {onMore && m.round !== 'SB' && state !== 'lost' && (
+        <button
+          className="ib-more"
+          aria-label={`Advance ${t.name} further`}
+          onClick={(e) => {
+            e.stopPropagation()
+            onMore(m, t.id)
+          }}
+        >
+          »
+        </button>
+      )}
     </div>
   )
 }
@@ -100,18 +116,28 @@ function MatchupCard({
   ratings,
   onPick,
   onDropTeam,
+  onMore,
 }: {
   m: Matchup
   ratings: Map<string, number>
   onPick: SlotProps['onPick']
   onDropTeam: SlotProps['onDropTeam']
+  onMore?: SlotProps['onMore']
 }) {
   const p = m.top && m.bottom ? matchupProb(m.top.standing.team.id, m.bottom.standing.team.id, ratings, m.round === 'SB') : undefined
   return (
     <div className={`ib-matchup ${m.locked ? 'locked' : ''} ${m.winner ? 'decided' : ''}`}>
       {m.locked && <span className="ib-final">FINAL</span>}
-      <Slot m={m} s={m.top} isTop prob={p} onPick={onPick} onDropTeam={onDropTeam} />
-      <Slot m={m} s={m.bottom} isTop={false} prob={p === undefined ? undefined : 1 - p} onPick={onPick} onDropTeam={onDropTeam} />
+      <Slot m={m} s={m.top} isTop prob={p} onPick={onPick} onDropTeam={onDropTeam} onMore={onMore} />
+      <Slot
+        m={m}
+        s={m.bottom}
+        isTop={false}
+        prob={p === undefined ? undefined : 1 - p}
+        onPick={onPick}
+        onDropTeam={onDropTeam}
+        onMore={onMore}
+      />
     </div>
   )
 }
@@ -144,7 +170,7 @@ function Column({
   )
 }
 
-function ChampionDrop({ champ, onDrop }: { champ?: PlayoffSeed; onDrop: (teamId: string) => void }) {
+function ChampionDrop({ champ, onDrop, phone }: { champ?: PlayoffSeed; onDrop: (teamId: string) => void; phone?: boolean }) {
   const { over, dropProps } = useTeamDrop(onDrop)
   const t = champ?.standing.team
   return (
@@ -164,27 +190,89 @@ function ChampionDrop({ champ, onDrop }: { champ?: PlayoffSeed; onDrop: (teamId:
       ) : (
         <>
           <div className="ib-trophy dim">🏆</div>
-          <div className="muted small">Drag a team here to make them champion, or pick every round.</div>
+          <div className="muted small">
+            {phone
+              ? 'Pick the Super Bowl winner, or tap » on any team to send them all the way.'
+              : 'Drag a team here to make them champion, or pick every round.'}
+          </div>
         </>
       )}
     </div>
   )
 }
 
-function HuntList({ conf, teams }: { conf: Conference; teams: PlayoffSeed[] }) {
+function HuntList({ conf, teams, onTap }: { conf: Conference; teams: PlayoffSeed[]; onTap?: (teamId: string) => void }) {
   return (
     <div className="ib-hunt">
       <div className="round-title">
-        {conf} in the hunt <span className="muted">· drag onto a {conf} Wild Card team to swap them in</span>
+        {conf} in the hunt{' '}
+        <span className="muted">
+          · {onTap ? 'tap a team to put it in the playoffs' : `drag onto a ${conf} Wild Card team to swap them in`}
+        </span>
       </div>
       <div className="ib-hunt-list">
-        {teams.map((s) => (
-          <span key={s.standing.team.id} className="ib-hunt-chip" {...teamDragProps(s.standing.team.id)}>
-            <span className="ib-seed small">{s.seed}</span>
-            <TeamChip teamId={s.standing.team.id} size={18} />
-            <span className="muted small">{formatWLT(s.standing.record)}</span>
-          </span>
+        {teams.map((s) =>
+          onTap ? (
+            <button key={s.standing.team.id} className="ib-hunt-chip" onClick={() => onTap(s.standing.team.id)}>
+              <span className="ib-seed small">{s.seed}</span>
+              <TeamLogo team={s.standing.team} size={18} title={false} />
+              <span className="ib-hunt-name">{s.standing.team.name}</span>
+              <span className="muted small">{formatWLT(s.standing.record)}</span>
+            </button>
+          ) : (
+            <span key={s.standing.team.id} className="ib-hunt-chip" {...teamDragProps(s.standing.team.id)}>
+              <span className="ib-seed small">{s.seed}</span>
+              <TeamChip teamId={s.standing.team.id} size={18} />
+              <span className="muted small">{formatWLT(s.standing.record)}</span>
+            </span>
+          ),
+        )}
+      </div>
+    </div>
+  )
+}
+
+// ---------- phone pieces ----------
+
+const PHONE_ROUND_LABEL: Record<Round, string> = {
+  WC: 'Wild Card',
+  DIV: 'Divisional',
+  CON: 'Conference',
+  SB: 'Super Bowl',
+}
+const ADVANCE_LABEL: Record<AdvanceTarget, string> = {
+  WC: 'Wild Card',
+  DIV: 'Reach the Divisional round',
+  CON: 'Reach the Conference Championship',
+  SB: 'Reach the Super Bowl',
+  CHAMP: 'Win the Super Bowl 🏆',
+}
+
+type Sheet = { kind: 'advance'; teamId: string; from: Round } | { kind: 'seed'; teamId: string; conf: Conference }
+
+/** Bottom sheet with a short list of choices (phones). */
+function ChoiceSheet({
+  title,
+  options,
+  onClose,
+}: {
+  title: string
+  options: { label: string; sub?: string; onChoose: () => void }[]
+  onClose: () => void
+}) {
+  return (
+    <div className="ib-sheet-backdrop" onClick={onClose}>
+      <div className="ib-sheet" role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()}>
+        <div className="ib-sheet-title">{title}</div>
+        {options.map((o) => (
+          <button key={o.label} className="ib-sheet-opt" onClick={o.onChoose}>
+            {o.label}
+            {o.sub && <span className="muted small">{o.sub}</span>}
+          </button>
         ))}
+        <button className="secondary ib-sheet-cancel" onClick={onClose}>
+          Cancel
+        </button>
       </div>
     </div>
   )
@@ -207,6 +295,9 @@ export function InteractiveBracket({
   const [message, setMessage] = useState<string | null>(null)
   const [animating, setAnimating] = useState(false)
   const [odds, setOdds] = useState<PlayoffOdds[] | null>(null)
+  const phone = useIsPhone()
+  const [round, setRound] = useState<Round>('WC')
+  const [sheet, setSheet] = useState<Sheet | null>(null)
   const timers = useRef<number[]>([])
   const clearTimers = () => {
     timers.current.forEach(clearTimeout)
@@ -250,9 +341,11 @@ export function InteractiveBracket({
     }
     setPicks(r.picks)
     const parts = [
-      r.complete ? `${teamName(teamId)} ${target === 'CHAMP' ? 'win it all' : `advance to the ${ROUND_NAME[target]}`}.` : `${teamName(teamId)} advanced as far as real results allow.`,
+      r.complete
+        ? `${teamName(teamId)} ${target === 'CHAMP' ? 'win it all' : `advance to the ${ROUND_NAME[target]}`}.`
+        : `${teamName(teamId)} advanced as far as real results allow.`,
       r.autoFilled
-        ? `${r.autoFilled} other open game${r.autoFilled === 1 ? ' was' : 's were'} filled with the favorite so the re-seeded matchups could be set; click a team to change it.`
+        ? `${r.autoFilled} other open game${r.autoFilled === 1 ? ' was' : 's were'} filled with the favorite so the re-seeded matchups could be set; ${phone ? 'tap' : 'click'} a team to change it.`
         : '',
     ]
     say(parts.filter(Boolean).join(' '))
@@ -304,16 +397,19 @@ export function InteractiveBracket({
     say('Playing out a random postseason…')
     ROUND_ORDER.forEach((round, i) => {
       timers.current.push(
-        window.setTimeout(() => {
-          setPicks((prev) => ({
-            ...prev,
-            ...Object.fromEntries(Object.entries(full).filter(([slot]) => slot.includes(`-${round}`) || slot === round)),
-          }))
-          if (i === ROUND_ORDER.length - 1) {
-            setAnimating(false)
-            say('One random postseason, weighted by team strength. Randomize again for a different result.')
-          }
-        }, STEP_MS * (i + 1)),
+        window.setTimeout(
+          () => {
+            setPicks((prev) => ({
+              ...prev,
+              ...Object.fromEntries(Object.entries(full).filter(([slot]) => slot.includes(`-${round}`) || slot === round)),
+            }))
+            if (i === ROUND_ORDER.length - 1) {
+              setAnimating(false)
+              say('One random postseason, weighted by team strength. Randomize again for a different result.')
+            }
+          },
+          STEP_MS * (i + 1),
+        ),
       )
     })
   }
@@ -326,6 +422,54 @@ export function InteractiveBracket({
   const champ = b.superBowl.winner
   const picked = Object.keys(picks).length
   const colProps = { ratings, onPick, onDropTeam }
+  const phoneProps = {
+    ...colProps,
+    onMore: (m: Matchup, teamId: string) => setSheet({ kind: 'advance', teamId, from: m.round }),
+  }
+  const roundGames = (r: Round): Matchup[] =>
+    r === 'SB'
+      ? [b.superBowl]
+      : (['AFC', 'NFC'] as const).flatMap((c) => (r === 'WC' ? b[c].wildCard : r === 'DIV' ? b[c].divisional : [b[c].championship]))
+  const roundIdx = ROUND_ORDER.indexOf(round)
+
+  const sheetView = (() => {
+    if (!sheet) return null
+    const name = teamName(sheet.teamId)
+    if (sheet.kind === 'advance') {
+      const targets: AdvanceTarget[] = [...ROUND_ORDER.filter((r) => ROUND_ORDER.indexOf(r) > ROUND_ORDER.indexOf(sheet.from)), 'CHAMP']
+      return (
+        <ChoiceSheet
+          title={`Send the ${name} to…`}
+          onClose={() => setSheet(null)}
+          options={targets.map((t) => ({
+            label: ADVANCE_LABEL[t],
+            onChoose: () => {
+              setSheet(null)
+              if (advance(sheet.teamId, t)) setRound(t === 'CHAMP' ? 'SB' : t)
+            },
+          }))}
+        />
+      )
+    }
+    const conf = sheet.conf
+    return (
+      <ChoiceSheet
+        title={`Put the ${name} in the ${conf} playoffs as…`}
+        onClose={() => setSheet(null)}
+        options={seeds[conf].map((s) => ({
+          label: `#${s.seed} seed`,
+          sub: `replaces ${s.standing.team.name} (${formatWLT(s.standing.record)})`,
+          onChoose: () => {
+            setSheet(null)
+            clearTimers()
+            setAnimating(false)
+            onSeedDrop(conf, s.seed, sheet.teamId)
+            say(`${name} moved to the #${s.seed} seed.`)
+          },
+        }))}
+      />
+    )
+  })()
   const hunt = (c: Conference) => {
     const inIds = new Set(seeds[c].map((s) => s.standing.team.id))
     return ranking[c].filter((s) => !inIds.has(s.standing.team.id)).slice(0, 9)
@@ -348,7 +492,12 @@ export function InteractiveBracket({
             <button onClick={randomize} disabled={animating} title="Play out one random postseason">
               🎲 Randomize
             </button>
-            <button className="secondary" onClick={() => fill(favoritePicks(seeds, ratings, games), 'Filled with the stronger team (by rating, with home field) winning every game.')}>
+            <button
+              className="secondary"
+              onClick={() =>
+                fill(favoritePicks(seeds, ratings, games), 'Filled with the stronger team (by rating, with home field) winning every game.')
+              }
+            >
               Favorites win
             </button>
             <button className="secondary" onClick={() => fill(chalkPicks(seeds, games), 'Filled with the higher seed winning every game.')}>
@@ -362,45 +511,122 @@ export function InteractiveBracket({
             </button>
           </div>
         </div>
-        <p className="muted small ib-help">
-          <b>Click</b> a team to pick it to win that game, or <b>drag</b> a team to any later round (or the trophy) to
-          advance it all the way there. Drag a team onto a Wild Card spot (or from the lists below) to change the seeds.
-          {seedingFinal
-            ? ' Seeding is final; real playoff results lock in automatically.'
-            : ' Seeds are “if the season ended today”: real results plus your Standings & Picks game picks, and they update as the season plays out.'}{' '}
-          Percentages are each team’s chance to win that game.
-        </p>
+        {phone ? (
+          <p className="muted small ib-help">
+            <b>Tap</b> a team to pick it to win. Tap <b>»</b> to send a team further, all the way to the title if you like. Use the round
+            buttons to move through the bracket.
+          </p>
+        ) : (
+          <p className="muted small ib-help">
+            <b>Click</b> a team to pick it to win that game, or <b>drag</b> a team to any later round (or the trophy) to advance it all the
+            way there. Drag a team onto a Wild Card spot (or from the lists below) to change the seeds.
+            {seedingFinal
+              ? ' Seeding is final; real playoff results lock in automatically.'
+              : ' Seeds are “if the season ended today”: real results plus your Standings & Picks game picks, and they update as the season plays out.'}{' '}
+            Percentages are each team’s chance to win that game.
+          </p>
+        )}
         {message && <div className="ib-message">{message}</div>}
       </section>
 
-      <section className="panel ib-board-wrap">
-        <div className="ib-conf-labels">
-          <span className="afc">AFC</span>
-          <span className="nfc">NFC</span>
-        </div>
-        <div className="ib-board">
-          <Column title="Wild Card" sub="2v7 · 3v6 · 4v5" matchups={b.AFC.wildCard} {...colProps} />
-          <Column title="Divisional" sub="#1 hosts lowest seed" matchups={b.AFC.divisional} {...colProps} />
-          <Column title="AFC Championship" matchups={[b.AFC.championship]} {...colProps} />
-          <div className="ib-col ib-sb">
-            <div className="ib-col-head">
-              <div className="round-title">Super Bowl</div>
-              <div className="muted small">Neutral site</div>
-            </div>
-            <div className="ib-col-games">
-              <MatchupCard m={b.superBowl} {...colProps} />
-              <ChampionDrop champ={champ} onDrop={(id) => advance(id, 'CHAMP')} />
-            </div>
+      {phone ? (
+        <section className="panel ib-phone">
+          <div className="ib-rounds">
+            {ROUND_ORDER.map((r) => {
+              const gs = roundGames(r)
+              const done = gs.filter((m) => m.winner).length
+              return (
+                <button key={r} className={`ib-round-btn ${r === round ? 'on' : ''}`} onClick={() => setRound(r)}>
+                  {PHONE_ROUND_LABEL[r]}
+                  <span className={`ib-round-count ${done === gs.length ? 'full' : ''}`}>
+                    {done}/{gs.length}
+                  </span>
+                </button>
+              )
+            })}
           </div>
-          <Column title="NFC Championship" matchups={[b.NFC.championship]} {...colProps} />
-          <Column title="Divisional" sub="#1 hosts lowest seed" matchups={b.NFC.divisional} {...colProps} />
-          <Column title="Wild Card" sub="2v7 · 3v6 · 4v5" matchups={b.NFC.wildCard} {...colProps} />
-        </div>
-        <div className="ib-hunts">
-          <HuntList conf="AFC" teams={hunt('AFC')} />
-          <HuntList conf="NFC" teams={hunt('NFC')} />
-        </div>
-      </section>
+
+          {round === 'SB' ? (
+            <div className="ib-phone-conf">
+              <div className="ib-phone-head">
+                Super Bowl <span className="muted small">· neutral site</span>
+              </div>
+              <MatchupCard m={b.superBowl} {...phoneProps} />
+              <ChampionDrop champ={champ} onDrop={(id) => advance(id, 'CHAMP')} phone />
+            </div>
+          ) : (
+            (['AFC', 'NFC'] as const).map((c) => {
+              const gs = round === 'WC' ? b[c].wildCard : round === 'DIV' ? b[c].divisional : [b[c].championship]
+              return (
+                <div key={c} className="ib-phone-conf">
+                  <div className={`ib-phone-head ${c.toLowerCase()}`}>
+                    {c} {round === 'CON' ? 'Championship' : PHONE_ROUND_LABEL[round]}
+                    {round === 'WC' && <span className="muted small"> · #1 seed has a bye</span>}
+                    {round === 'DIV' && <span className="muted small"> · #1 hosts lowest seed</span>}
+                  </div>
+                  {gs.map((m) => (
+                    <MatchupCard key={m.slot} m={m} {...phoneProps} />
+                  ))}
+                </div>
+              )
+            })
+          )}
+
+          <div className="ib-phone-nav">
+            <button className="secondary" disabled={roundIdx === 0} onClick={() => setRound(ROUND_ORDER[roundIdx - 1])}>
+              ← {roundIdx > 0 ? PHONE_ROUND_LABEL[ROUND_ORDER[roundIdx - 1]] : 'Back'}
+            </button>
+            {roundIdx < ROUND_ORDER.length - 1 && (
+              <button
+                className={roundGames(round).every((m) => m.winner) ? '' : 'secondary'}
+                onClick={() => {
+                  setRound(ROUND_ORDER[roundIdx + 1])
+                  document.querySelector('.ib-phone')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }}
+              >
+                {PHONE_ROUND_LABEL[ROUND_ORDER[roundIdx + 1]]} →
+              </button>
+            )}
+          </div>
+
+          {round === 'WC' && (
+            <div className="ib-hunts">
+              <HuntList conf="AFC" teams={hunt('AFC')} onTap={(id) => setSheet({ kind: 'seed', teamId: id, conf: 'AFC' })} />
+              <HuntList conf="NFC" teams={hunt('NFC')} onTap={(id) => setSheet({ kind: 'seed', teamId: id, conf: 'NFC' })} />
+            </div>
+          )}
+          {sheetView}
+        </section>
+      ) : (
+        <section className="panel ib-board-wrap">
+          <div className="ib-conf-labels">
+            <span className="afc">AFC</span>
+            <span className="nfc">NFC</span>
+          </div>
+          <div className="ib-board">
+            <Column title="Wild Card" sub="2v7 · 3v6 · 4v5" matchups={b.AFC.wildCard} {...colProps} />
+            <Column title="Divisional" sub="#1 hosts lowest seed" matchups={b.AFC.divisional} {...colProps} />
+            <Column title="AFC Championship" matchups={[b.AFC.championship]} {...colProps} />
+            <div className="ib-col ib-sb">
+              <div className="ib-col-head">
+                <div className="round-title">Super Bowl</div>
+                <div className="muted small">Neutral site</div>
+              </div>
+              <div className="ib-col-games">
+                <MatchupCard m={b.superBowl} {...colProps} />
+                <ChampionDrop champ={champ} onDrop={(id) => advance(id, 'CHAMP')} />
+              </div>
+            </div>
+            <Column title="NFC Championship" matchups={[b.NFC.championship]} {...colProps} />
+            <Column title="Divisional" sub="#1 hosts lowest seed" matchups={b.NFC.divisional} {...colProps} />
+            <Column title="Wild Card" sub="2v7 · 3v6 · 4v5" matchups={b.NFC.wildCard} {...colProps} />
+          </div>
+          <div className="ib-hunts">
+            <HuntList conf="AFC" teams={hunt('AFC')} />
+            <HuntList conf="NFC" teams={hunt('NFC')} />
+          </div>
+        </section>
+      )}
 
       {odds && (
         <section className="panel">
