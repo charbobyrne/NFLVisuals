@@ -530,8 +530,6 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
         </section>
       )}
 
-      {s && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
-
       {summary.error && !s && <div className="panel muted">Couldn’t load game details ({summary.error}). Retrying…</div>}
       {!s && !summary.error && <div className="panel muted">Loading game details…</div>}
 
@@ -541,6 +539,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
           <Pregame game={game} />
         </section>
       )}
+      {s && game.state === 'pre' && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
 
       {s && game.state !== 'pre' && (
         <div className="gd-grid">
@@ -548,7 +547,9 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
             <div className="round-title">Win probability</div>
             <WinProbChart data={s.winProb} game={game} />
           </section>
-          <section className="panel">
+          {/* Right under win probability on phones; full width below the first row on desktop. */}
+          <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />
+          <section className="panel gd-drive-panel">
             <div className="round-title">{game.state === 'in' ? 'Current drive' : 'Final drive'}</div>
             {s.currentDrive && game.state === 'in' && (
               <div className="small gd-drive-now">

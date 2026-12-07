@@ -1157,3 +1157,7 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
   .ez-last { -webkit-line-clamp: 1; }
   .ez-wp-txt { font-size: 0.65rem; }
 }
+@media (min-width: 1101px) {
+  .gd-grid > .cm-box { grid-column: 1 / -1; order: 1; }
+  .gd-grid > .cm-box ~ :not(.gd-drive-panel) { order: 2; }
+}
