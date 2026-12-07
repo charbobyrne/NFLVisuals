@@ -721,7 +721,9 @@ html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
   .icon-btn { min-width: 36px; }
 
   /* standings & picks */
-  .dash-col { padding: 0.6rem; }
+  .dash-col { padding: 0.6rem; overflow: visible; }
+  .dash-center { overflow: visible; }
+  .gp-list { max-height: none; overflow: visible; } /* no scroll-inside-a-scroll: the page scrolls as one */
   .gp-side { padding: 0.6rem 0.5rem; gap: 0.35rem; }
   .division-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .today-head .btn-row { margin-left: 0; }
