@@ -6,6 +6,7 @@ import { ConferenceStandings } from './components/ConferenceStandings'
 import { DataStatus } from './components/DataStatus'
 import { FactsView } from './components/FactsView'
 import { FantasyView } from './components/FantasyView'
+import { GameDayView } from './components/GameDayView'
 import { GamePicker } from './components/GamePicker'
 import { PickemView } from './components/PickemView'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
@@ -47,6 +48,7 @@ function initialSeason(): SeasonData {
 
 const TABS = [
   { id: 'standings', label: 'Standings & Picks' },
+  { id: 'gameday', label: 'Game Day' },
   { id: 'clinching', label: 'Clinching' },
   { id: 'bracket', label: 'Bracket' },
   { id: 'fantasy', label: 'Fantasy' },
@@ -237,6 +239,7 @@ function App() {
           )}
           {tab === 'fantasy' && <FantasyView games={season.games} />}
           {tab === 'facts' && <FactsView games={season.games} />}
+          {tab === 'gameday' && <GameDayView season={season} />}
           {tab === 'pickem' && (
             <PickemView
               season={season.season}

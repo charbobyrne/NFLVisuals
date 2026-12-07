@@ -39,6 +39,7 @@ src/
 | Player weekly stats | [nflverse-data stats_player](https://github.com/nflverse/nflverse-data/releases/tag/stats_player) | NFL Facts leaders, fantasy points allowed, key injuries |
 | Injury reports | [nflverse-data injuries](https://github.com/nflverse/nflverse-data/releases/tag/injuries) | Pick'em, Fantasy |
 | Fantasy projections, outlooks, news | ESPN Fantasy / ESPN.com public feeds | Fantasy |
+| Live scores, plays, box scores, win probability | ESPN scoreboard + summary public feeds (fetched in the browser) | Game Day |
 
 This is an independent, noncommercial portfolio project, not affiliated with the NFL or its teams. See the in-app About page for the full disclaimer.
 
@@ -55,6 +56,7 @@ This is an independent, noncommercial portfolio project, not affiliated with the
 - [x] Past 5 seasons of team history + head-to-head (lightweight)
 - [x] Fantasy tab: projections, start/sit, matchups, ESPN outlooks, byes, news
 - [x] Pick'em tab: spreads, moneylines, favorites, matchup notes, injuries
+- [x] Game Day tab: live scores, situation, win-prob chart, team stats, leaders, drives, box score, playoff picture if scores hold
 - [x] NFL Facts tab: quick facts, sortable team & position leader tables (QB/RB/WR/TE/defense/kickers)
 - [ ] Shareable predictions (URL state)
 - [ ] Before launch: scheduled GitHub Actions data refresh + rebuild/redeploy (stop committing generated JSON)

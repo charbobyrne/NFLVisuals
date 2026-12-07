@@ -1,6 +1,6 @@
 {
   "season": 2026,
-  "fetchedAt": "2026-12-07T00:12:05.147Z",
+  "fetchedAt": "2026-12-07T00:29:43.139Z",
   "sourceUpdatedAt": null,
   "source": "nflverse/nfldata",
   "games": [
@@ -3191,8 +3191,8 @@
       "gametime": "16:05",
       "away": "PHI",
       "home": "ARI",
-      "awayScore": null,
-      "homeScore": null,
+      "awayScore": 38,
+      "homeScore": 39,
       "overtime": false,
       "divGame": false,
       "spread": -3.5,
@@ -3264,8 +3264,8 @@
       "overtime": false,
       "divGame": false,
       "spread": -2.5,
-      "homeMoneyline": 111,
-      "awayMoneyline": -131,
+      "homeMoneyline": 110,
+      "awayMoneyline": -130,
       "total": 36.5
     },
     {
@@ -3451,8 +3451,8 @@
       "overtime": false,
       "divGame": false,
       "spread": -3.5,
-      "homeMoneyline": 153,
-      "awayMoneyline": -182,
+      "homeMoneyline": 154,
+      "awayMoneyline": -183,
       "total": 43.5
     },
     {
@@ -3536,8 +3536,8 @@
       "overtime": false,
       "divGame": false,
       "spread": 6.5,
-      "homeMoneyline": -300,
-      "awayMoneyline": 245,
+      "homeMoneyline": -302,
+      "awayMoneyline": 246,
       "total": 41.5
     },
     {

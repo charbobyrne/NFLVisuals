@@ -36,6 +36,12 @@ const SOURCES = [
     used: 'Fantasy',
   },
   {
+    label: 'Live scores, play-by-play, box scores & win probability',
+    name: 'ESPN scoreboard & game summary (public feeds)',
+    href: 'https://www.espn.com/nfl/scoreboard',
+    used: 'Game Day (loaded directly in your browser, refreshed every 15–20 seconds while games are live)',
+  },
+  {
     label: 'Project source code',
     name: 'charbobyrne/NFLVisuals',
     href: 'https://github.com/charbobyrne/NFLVisuals',
@@ -44,6 +50,7 @@ const SOURCES = [
 
 const FEATURES = [
   ['Standings & Picks', 'pick any game to see how the standings, playoff seeds and bracket change; randomize or simulate the “if the season ended today” bracket.'],
+  ['Game Day', 'live scores, down & distance, last play, win probability, team stats, leaders, drives and box scores, plus the playoff picture if current scores hold.'],
   ['Clinching', 'who has clinched, who can clinch this week, what has to happen, and simulated odds of clinching in future weeks.'],
   ['Bracket', 'pick your own playoff bracket from the live playoff field.'],
   ['Fantasy', 'top fantasy players with start/sit calls, matchups, projections, outlooks and news.'],
@@ -56,6 +63,7 @@ const METHODS = [
   'Win probabilities for simulations come from the Vegas spread when a line exists, otherwise from point-differential team ratings plus home field.',
   'Quarterbacks are ranked by the NFL passer rating formula; leader tables only include qualified players (minimums scale with games played).',
   'Defensive “impact” is this site’s own weighting of tackles, tackles for loss, sacks, QB hits, interceptions, passes defended, forced fumbles and touchdowns.',
+  'Live win probabilities on Game Day are ESPN’s; the live feed can run a few seconds to about 30 seconds behind the broadcast.',
   'Fantasy verdicts summarize ESPN’s projections and analyst outlooks; they are not this site’s own predictions.',
 ]
 
