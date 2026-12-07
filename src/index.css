@@ -1009,3 +1009,6 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
 .cb-rec { font-size: 0.68rem; color: var(--muted); margin-left: auto; padding-left: 0.2rem; }
 .cb-slot.right .cb-rec { margin-left: 0; margin-right: auto; padding: 0 0.2rem 0 0; }
 .gp-section-btn { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; }
+.hg-card.upset { border-color: rgba(251, 146, 60, 0.55); }
+.hg-upset { font-size: 0.75rem; color: #fdba74; background: rgba(251, 146, 60, 0.1); border: 1px solid rgba(251, 146, 60, 0.3); border-radius: 6px; padding: 0.3rem 0.5rem; }
+.hg-upset b { color: #fb923c; }

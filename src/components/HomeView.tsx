@@ -76,17 +76,19 @@ function weatherIcon(text: string) {
   return '🌤️'
 }
 
-function Conditions({ live, final }: { live?: LiveGame; final: boolean }) {
-  if (final) return null
-  if (live?.indoor) return <span className="hg-cond dome">🏟️ Dome</span>
-  if (live?.weather)
+/** Home stadiums with a dome or roof, used when ESPN's venue data isn't available. */
+const ROOFED = new Set(['ARI', 'ATL', 'DAL', 'DET', 'HOU', 'IND', 'LA', 'LAC', 'LV', 'MIN', 'NO'])
+
+function Conditions({ g, live, final }: { g: Game; live?: LiveGame; final: boolean }) {
+  const indoor = live ? live.indoor : ROOFED.has(g.home)
+  if (indoor) return <span className="hg-cond dome">🏟️ Dome · no weather</span>
+  if (live?.weather && !final)
     return (
       <span className="hg-cond">
-        {weatherIcon(live.weather)} {live.weather}
+        🌤️ Outdoors · {weatherIcon(live.weather)} {live.weather}
       </span>
     )
-  if (!live) return null
-  return <span className="hg-cond muted">Outdoors · forecast closer to kickoff</span>
+  return <span className="hg-cond">🌤️ Outdoors{final ? '' : ' · forecast closer to kickoff'}</span>
 }
 
 function GameCard({
@@ -105,6 +107,7 @@ function GameCard({
   const final = isFinal(g) || live?.state === 'post'
   const inProgress = live?.state === 'in'
   const fav = final ? null : favorite(g)
+  const lineFav = favorite(g) // pre-game favorite, kept after the game for the upset note
   const probs = impliedProbs(g)
   const kick = live ? new Date(live.date) : kickoffDate(g)
   const score = (side: 'away' | 'home') =>
@@ -114,6 +117,7 @@ function GameCard({
   const as = score('away')
   const hs = score('home')
   const winner = final && as != null && hs != null && as !== hs ? (as > hs ? g.away : g.home) : null
+  const upset = !!(winner && lineFav && winner !== lineFav)
 
   const row = (side: 'away' | 'home') => {
     const id = side === 'home' ? g.home : g.away
@@ -137,7 +141,7 @@ function GameCard({
   }
 
   return (
-    <article className={`hg-card ${final ? 'final' : ''} ${inProgress ? 'live' : ''}`}>
+    <article className={`hg-card ${final ? 'final' : ''} ${inProgress ? 'live' : ''} ${upset ? 'upset' : ''}`}>
       <div className="hg-top">
         {inProgress ? (
           <span className="hg-live">● LIVE · {live!.detail}</span>
@@ -165,8 +169,14 @@ function GameCard({
           )}
         </div>
       )}
+      {upset && (
+        <div className="hg-upset">
+          ⚠️ <b>Upset:</b> {TEAM_BY_ID.get(winner!)?.name} won as {g.spread ? `a ${Math.abs(g.spread)}-point` : 'the'} underdog
+          {g.spread ? '' : ' by the moneyline'} ({spreadText(g)})
+        </div>
+      )}
       <div className="hg-foot">
-        <Conditions live={live} final={final} />
+        <Conditions g={g} live={live} final={final} />
         <button className="link-btn hg-go" onClick={() => go(inProgress || (final && current) ? 'gameday' : 'pickem')}>
           {inProgress ? 'Watch live ›' : final && current ? 'Box score ›' : 'Matchup ›'}
         </button>
@@ -224,7 +234,7 @@ function WeekGames({
       )}
       <div className="hg-note muted small">
         {byes.length > 0 && <>Bye: {byes.join(', ')} · </>}
-        <span className="gp-fav">FAV</span> = betting favorite · % = win chance implied by the moneyline · times in Central
+        <span className="gp-fav">FAV</span> = betting favorite · % = win chance implied by the moneyline · ⚠️ Upset = the underdog won · times in Central
         {espn.error && ' · live scores and weather unavailable right now'}
       </div>
     </>
