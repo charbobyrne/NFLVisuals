@@ -49,11 +49,11 @@ function initialSeason(): SeasonData {
 const TABS = [
   { id: 'standings', label: 'Standings & Picks' },
   { id: 'gameday', label: 'Game Day' },
-  { id: 'clinching', label: 'Clinching' },
-  { id: 'bracket', label: 'Interactive Bracket' },
-  { id: 'fantasy', label: 'Fantasy' },
+  { id: 'fantasy', label: 'Fantasy & News' },
   { id: 'pickem', label: 'Pick’em' },
   { id: 'facts', label: 'NFL Facts' },
+  { id: 'clinching', label: 'Clinching' },
+  { id: 'bracket', label: 'Interactive Bracket' },
 ] as const
 type TabId = (typeof TABS)[number]['id'] | 'about'
 

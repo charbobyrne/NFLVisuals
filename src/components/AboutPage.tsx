@@ -15,7 +15,7 @@ const SOURCES = [
     label: 'Team weekly stats',
     name: 'nflverse/nflverse-data (stats_team)',
     href: 'https://github.com/nflverse/nflverse-data/releases/tag/stats_team',
-    used: 'Team offense/defense ranks, sacks, takeaways, kicking & penalties (Pick’em, Fantasy, NFL Facts)',
+    used: 'Team offense/defense ranks, sacks, takeaways, kicking & penalties (Pick’em, Fantasy & News, NFL Facts)',
   },
   {
     label: 'Player weekly stats',
@@ -27,7 +27,7 @@ const SOURCES = [
     label: 'Injury reports',
     name: 'nflverse/nflverse-data (injuries)',
     href: 'https://github.com/nflverse/nflverse-data/releases/tag/injuries',
-    used: 'Pick’em and Fantasy',
+    used: 'Pick’em and Fantasy & News',
   },
   {
     label: 'Fantasy projections, analyst outlooks & headlines',
@@ -51,11 +51,11 @@ const SOURCES = [
 const FEATURES = [
   ['Standings & Picks', 'pick any game to see how the standings, playoff seeds and bracket change; randomize or simulate the “if the season ended today” bracket.'],
   ['Game Day', 'live scores, down & distance, last play, win probability, team stats, leaders, drives and box scores, plus the playoff picture if current scores hold.'],
-  ['Clinching', 'who has clinched, who can clinch this week, what has to happen, and simulated odds of clinching in future weeks.'],
-  ['Interactive Bracket', 'the main bracket: click a team to pick it, drag teams to any later round (or the trophy) to advance them, drag teams in or out of the seeds, auto-fill with favorites or higher seeds, randomize a postseason, or simulate it 1,000 times. Seeds follow “if the season ended today.”'],
-  ['Fantasy', 'top fantasy players with start/sit calls, matchups, projections and outlooks, plus a live news roundup sorted into injuries, big performances, game recaps, highlights & top plays, fantasy advice and league news.'],
+  ['Fantasy & News', 'top fantasy players with start/sit calls, matchups, projections and outlooks, plus a live news roundup sorted into injuries, big performances, game recaps, highlights & top plays, fantasy advice and league news.'],
   ['Pick’em', 'spreads, moneylines, the favored team, matchup notes, history and significant injuries for every game.'],
   ['NFL Facts', 'season leaders at a glance, grouped leaderboards, and sortable rankings for teams, quarterbacks, running backs, receivers, tight ends, defenders and kickers.'],
+  ['Clinching', 'who has clinched, who can clinch this week, what has to happen, and simulated odds of clinching in future weeks.'],
+  ['Interactive Bracket', 'the main bracket: click a team to pick it, drag teams to any later round (or the trophy) to advance them (on phones: one round at a time, tap » to advance), drag teams in or out of the seeds, auto-fill with favorites or higher seeds, randomize a postseason, or simulate it 1,000 times. Seeds follow “if the season ended today.”'],
 ]
 
 const METHODS = [

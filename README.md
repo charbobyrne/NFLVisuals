@@ -58,7 +58,7 @@ This is an independent, noncommercial portfolio project, not affiliated with the
 - [x] Playoff randomizer, 1,000x playoff odds, drag-and-drop custom seeds
 - [x] Update data button in the banner (fetches nflverse in the browser)
 - [x] Past 5 seasons of team history + head-to-head (lightweight)
-- [x] Fantasy tab: projections, start/sit, matchups, ESPN outlooks, byes, categorized live news roundup + top weekly scorers
+- [x] Fantasy & News tab: projections, start/sit, matchups, ESPN outlooks, byes, categorized live news roundup + top weekly scorers
 - [x] Pick'em tab: spreads, moneylines, favorites, matchup notes, injuries
 - [x] Interactive Bracket tab: click or drag teams to advance, drag seeds in/out, auto-fill (favorites / higher seeds), randomize, simulate 1,000x
 - [x] All times shown in US Central, 12-hour clock
