@@ -349,7 +349,7 @@ export function ClinchingView({ standings, clinch, games, ratings, week, pickCou
         <p className="clinch-next-note">
           Showing Week {shown.week} as if{' '}
           <b>the favorite wins every remaining game {sel === 1 ? `in Week ${week}` : `in Weeks ${week}–${shown.week - 1}`}</b>
-          {pickCount ? ' (your own picks are kept)' : ''}. Pick games on the Standings &amp; Picks tab to change it.
+          {pickCount ? ' (your own picks are kept)' : ''}. Pick games on the Interactive Bracket tab to change it.
         </p>
       )}
 
@@ -362,7 +362,7 @@ export function ClinchingView({ standings, clinch, games, ratings, week, pickCou
         <p>
           Based on real results{pickCount ? ` plus your ${pickCount} game pick${pickCount === 1 ? '' : 's'}` : ''}
           {ahead ? `, with the favorites winning ${sel === 1 ? `Week ${week}` : `Weeks ${week}–${shown.week - 1}`}` : ''}. Pick games on the
-          main tab to move forward a week and see what changes.
+          Interactive Bracket tab to move forward a week and see what changes.
         </p>
         <p className="muted small">
           Math is conservative: a team only shows as clinched when no combination of results can catch it, even if every tiebreaker went

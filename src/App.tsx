@@ -1,8 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { AboutPage } from './components/AboutPage'
 import { ClinchingView } from './components/ClinchingView'
-import { ConferenceStandings } from './components/ConferenceStandings'
-import { DivisionGrid } from './components/DivisionGrid'
 import { FactsView } from './components/FactsView'
 import { FantasyView } from './components/FantasyView'
 import { GameDayView } from './components/GameDayView'
@@ -36,7 +34,6 @@ try {
 
 const TABS = [
   { id: 'home', label: 'Home' },
-  { id: 'standings', label: 'Standings & Picks' },
   { id: 'gameday', label: 'Game Day' },
   { id: 'fantasy', label: 'Fantasy & News' },
   { id: 'pickem', label: 'Pick’em' },
@@ -179,28 +176,6 @@ function App() {
               }}
             />
           )}
-          {tab === 'standings' && (
-            <>
-              <div className="dashboard">
-                <GamePicker games={season.games} picks={picks} onPick={onPick} week={pickerWeek} weeks={weeks} onWeek={setPickerWeek} />
-                <section className="panel dash-col dash-center">
-                  <div className="today-head">
-                    <h2 className="caps">Division standings</h2>
-                    <button className="link-btn home-more" onClick={() => setTab('bracket')}>
-                      Play out the playoffs in the Interactive Bracket ›
-                    </button>
-                  </div>
-                  <DivisionGrid standings={standings} clinch={clinch} />
-                </section>
-                <PlayoffSidebar seeds={seeds} ranking={ranking} clinch={clinch} sim={sim} onSeedDrop={setSeed} />
-              </div>
-              <h2 className="section-title">Full standings</h2>
-              <div className="standings-grid">
-                <ConferenceStandings conference="AFC" standings={standings} clinch={clinch} />
-                <ConferenceStandings conference="NFC" standings={standings} clinch={clinch} />
-              </div>
-            </>
-          )}
           {tab === 'clinching' && (
             <ClinchingView
               standings={standings}
@@ -215,7 +190,8 @@ function App() {
           )}
           {tab === 'bracket' && (
             <>
-              <div className="bracket-today">
+              <div className="dashboard">
+                <GamePicker games={season.games} picks={picks} onPick={onPick} week={pickerWeek} weeks={weeks} onWeek={setPickerWeek} />
                 <TodayPanel
                   key={[...seeds.AFC, ...seeds.NFC].map((s) => s.standing.team.id).join(',')}
                   seeds={seeds}
@@ -226,8 +202,9 @@ function App() {
                   customSeeds={isCustom}
                   onSeedDrop={setSeed}
                   onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
-                  hint="Your picks and seeds, played out: 🎲 Randomize one postseason or simulate 1,000. Pick every game yourself below."
+                  hint="Pick regular-season games on the left to change the seeds, then 🎲 Randomize a postseason or simulate 1,000. Pick every playoff game yourself below."
                 />
+                <PlayoffSidebar seeds={seeds} ranking={ranking} clinch={clinch} sim={sim} onSeedDrop={setSeed} />
               </div>
               <h2 className="section-title">Pick every playoff game</h2>
               <InteractiveBracket

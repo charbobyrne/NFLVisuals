@@ -25,7 +25,7 @@ const ROUNDS = ['WC', 'DIV', 'CON', 'SB'] as const
 const STEP_MS = 750
 const RUNS = 1000
 
-/** Center of the main tab: bracket + randomizer + simulated odds + divisions. Keyed by seeds in App. */
+/** Center of the Interactive Bracket tab's top row: bracket + randomizer + simulated odds + divisions. Keyed by seeds in App. */
 export function TodayPanel({ seeds, games, ratings, standings, clinch, customSeeds, onSeedDrop, onResetSeeds, hint }: Props) {
   const [shown, setShown] = useState<BracketPicks>({})
   const [animating, setAnimating] = useState(false)

@@ -2,6 +2,8 @@ import { TEAM_BY_ID } from '../data/teams'
 import { favorite, spreadText } from '../lib/matchup'
 import { isFinal } from '../lib/standings'
 import { kickoffCT } from '../lib/time'
+import { useIsPhone } from '../lib/useMediaQuery'
+import { useState } from 'react'
 import type { Game, GamePick, GamePicks } from '../types'
 import { TeamLogo } from './TeamLogo'
 
@@ -77,6 +79,10 @@ export function GamePicker({ games, picks, onPick, week, weeks, onWeek }: Props)
   const played = weekGames.filter(isFinal)
   const pickedHere = open.filter((g) => picks[g.id]).length
   const i = weeks.indexOf(week)
+  // Phones: finished games fold away so the open games (and the bracket below) stay close.
+  const phone = useIsPhone()
+  const [showPlayed, setShowPlayed] = useState(false)
+  const playedOpen = !phone || showPlayed || open.length === 0
 
   return (
     <section className="panel dash-col game-picker">
@@ -106,10 +112,15 @@ export function GamePicker({ games, picks, onPick, week, weeks, onWeek }: Props)
         {open.map((g) => (
           <GameRow key={g.id} game={g} pick={picks[g.id]} onPick={onPick} />
         ))}
-        {played.length > 0 && <div className="gp-section">🔒 Already played · {played.length} games</div>}
-        {played.map((g) => (
-          <GameRow key={g.id} game={g} onPick={onPick} />
-        ))}
+        {played.length > 0 &&
+          (phone ? (
+            <button className="gp-section gp-section-btn" onClick={() => setShowPlayed((v) => !v)} aria-expanded={playedOpen}>
+              🔒 Already played · {played.length} games {playedOpen ? '▴' : '▾'}
+            </button>
+          ) : (
+            <div className="gp-section">🔒 Already played · {played.length} games</div>
+          ))}
+        {playedOpen && played.map((g) => <GameRow key={g.id} game={g} onPick={onPick} />)}
       </div>
       <div className="gp-foot muted small">
         Click a team to pick the winner. <span className="gp-fav">FAV</span> marks the betting favorite. Click any logo elsewhere for that

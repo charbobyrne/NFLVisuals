@@ -15,11 +15,12 @@ import { useIsPhone } from '../lib/useMediaQuery'
 import { usePolling } from '../lib/usePolling'
 import type { Conference, Game, PlayoffSeed } from '../types'
 import { CompactBracket } from './CompactBracket'
+import { ConferenceStandings } from './ConferenceStandings'
 import { DivisionGrid } from './DivisionGrid'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
-export type HomeLink = 'standings' | 'gameday' | 'fantasy' | 'pickem' | 'facts' | 'clinching' | 'bracket'
+export type HomeLink = 'gameday' | 'fantasy' | 'pickem' | 'facts' | 'clinching' | 'bracket'
 
 interface Props {
   season: number
@@ -480,11 +481,30 @@ function LeadersMini({ go }: { go: Props['go'] }) {
   )
 }
 
-function StandingsMini({ standings, clinch, go }: Pick<Props, 'standings' | 'clinch' | 'go'>) {
+function StandingsMini({ standings, clinch }: Pick<Props, 'standings' | 'clinch'>) {
+  const [full, setFull] = useState(false)
   return (
-    <Card title="Division standings" link="Standings & Picks" to="standings" go={go} className="home-standings">
-      <DivisionGrid standings={standings} clinch={clinch} />
-    </Card>
+    <section className="panel home-card home-standings">
+      <div className="home-card-head">
+        <h2 className="caps">Standings</h2>
+        <div className="seg">
+          <button className={!full ? 'on' : ''} onClick={() => setFull(false)}>
+            Divisions
+          </button>
+          <button className={full ? 'on' : ''} onClick={() => setFull(true)}>
+            Full standings
+          </button>
+        </div>
+      </div>
+      {full ? (
+        <div className="standings-grid">
+          <ConferenceStandings conference="AFC" standings={standings} clinch={clinch} />
+          <ConferenceStandings conference="NFC" standings={standings} clinch={clinch} />
+        </div>
+      ) : (
+        <DivisionGrid standings={standings} clinch={clinch} />
+      )}
+    </section>
   )
 }
 
@@ -503,10 +523,9 @@ export function HomeView(props: Props) {
         <FantasyMini go={go} />
         <LeadersMini go={go} />
       </div>
-      <StandingsMini standings={standings} clinch={clinch} go={go} />
+      <StandingsMini standings={standings} clinch={clinch} />
       <p className="muted small home-foot">
-        Real results for all {TEAM_COUNT} teams. Make your own picks on Standings &amp; Picks, or play out the postseason in the Interactive
-        Bracket.
+        Real results for all {TEAM_COUNT} teams. Pick games and play out the postseason in the Interactive Bracket.
       </p>
     </div>
   )

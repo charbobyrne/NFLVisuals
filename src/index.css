@@ -1008,3 +1008,4 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
 }
 .cb-rec { font-size: 0.68rem; color: var(--muted); margin-left: auto; padding-left: 0.2rem; }
 .cb-slot.right .cb-rec { margin-left: 0; margin-right: auto; padding: 0 0.2rem 0 0; }
+.gp-section-btn { display: block; width: 100%; text-align: left; border: 0; border-radius: 0; }

@@ -522,7 +522,7 @@ export function InteractiveBracket({
             way there. Drag a team onto a Wild Card spot (or from the lists below) to change the seeds.
             {seedingFinal
               ? ' Seeding is final; real playoff results lock in automatically.'
-              : ' Seeds are “if the season ended today”: real results plus your Standings & Picks game picks, and they update as the season plays out.'}{' '}
+              : ' Seeds are “if the season ended today”: real results plus your game picks (above), and they update as the season plays out.'}{' '}
             Percentages are each team’s chance to win that game.
           </p>
         )}

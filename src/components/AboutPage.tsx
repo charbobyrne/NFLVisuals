@@ -15,7 +15,7 @@ const SOURCES = [
     label: 'Schedules, scores & betting lines',
     name: 'nflverse/nfldata (games.csv)',
     href: 'https://github.com/nflverse/nfldata',
-    used: 'Standings & Picks, Clinching, Bracket, Pick’em, 5-year history, NFL Facts game records',
+    used: 'Home, Clinching, Bracket, Pick’em, 5-year history, NFL Facts game records',
   },
   {
     label: 'Team weekly stats',
@@ -65,14 +65,28 @@ const REFERENCES = [
 ]
 
 const FEATURES = [
-  ['Home', 'a quick look at everything: games for any week with kickoff time, TV, the favorite, odds, weather or dome, and live scores, plus the playoff picture, clinching, key injuries, news, fantasy projections, season leaders and division standings.'],
-  ['Standings & Picks', 'pick any game to see how the standings, playoff seeds and divisions change.'],
-  ['Game Day', 'live scores, down & distance, last play, win probability, team stats, leaders, drives and box scores, plus the playoff picture if current scores hold.'],
-  ['Fantasy & News', 'top fantasy players with start/sit calls, matchups, projections and outlooks, plus a live news roundup sorted into injuries, big performances, game recaps, highlights & top plays, fantasy advice and league news.'],
+  [
+    'Home',
+    'a quick look at everything: games for any week with kickoff time, TV, the favorite, odds, weather or dome, and live scores, plus the playoff picture, clinching, key injuries, news, fantasy projections, season leaders and division standings.',
+  ],
+  [
+    'Game Day',
+    'live scores, down & distance, last play, win probability, team stats, leaders, drives and box scores, plus the playoff picture if current scores hold.',
+  ],
+  [
+    'Fantasy & News',
+    'top fantasy players with start/sit calls, matchups, projections and outlooks, plus a live news roundup sorted into injuries, big performances, game recaps, highlights & top plays, fantasy advice and league news.',
+  ],
   ['Pick’em', 'spreads, moneylines, the favored team, matchup notes, history and significant injuries for every game.'],
-  ['NFL Facts', 'season leaders at a glance, grouped leaderboards, and sortable rankings for teams, quarterbacks, running backs, receivers, tight ends, defenders and kickers.'],
+  [
+    'NFL Facts',
+    'season leaders at a glance, grouped leaderboards, and sortable rankings for teams, quarterbacks, running backs, receivers, tight ends, defenders and kickers.',
+  ],
   ['Clinching', 'who has clinched, who can clinch this week, what has to happen, and simulated odds of clinching in future weeks.'],
-  ['Interactive Bracket', 'the “if the season ended today” bracket (randomize or simulate it), then the main bracket: click a team to pick it, drag teams to any later round (or the trophy) to advance them (on phones: one round at a time, tap » to advance), drag teams in or out of the seeds, auto-fill with favorites or higher seeds, randomize a postseason, or simulate it 1,000 times. Seeds follow “if the season ended today.”'],
+  [
+    'Interactive Bracket',
+    'pick any regular-season game to see how the seeds, divisions and playoff picture change; the “if the season ended today” bracket (randomize or simulate it); then the main bracket: click a team to pick it, drag teams to any later round (or the trophy) to advance them (on phones: one round at a time, tap » to advance), drag teams in or out of the seeds, auto-fill with favorites or higher seeds, randomize a postseason, or simulate it 1,000 times. Seeds follow “if the season ended today.”',
+  ],
 ]
 
 const METHODS = [
@@ -90,10 +104,9 @@ export function AboutPage() {
     <section className="panel about">
       <h2>About</h2>
       <p>
-        This website is an independent, noncommercial portfolio project developed for educational and informational
-        purposes. It is not affiliated with, endorsed by, or sponsored by the National Football League (NFL) or any of
-        its member teams. All team names, logos, and trademarks belong to their respective owners and are displayed
-        solely for identification and informational purposes.
+        This website is an independent, noncommercial portfolio project developed for educational and informational purposes. It is not
+        affiliated with, endorsed by, or sponsored by the National Football League (NFL) or any of its member teams. All team names, logos,
+        and trademarks belong to their respective owners and are displayed solely for identification and informational purposes.
       </p>
 
       <h3>What’s here</h3>
@@ -139,9 +152,9 @@ export function AboutPage() {
       </ul>
 
       <p className="muted small">
-        Data is pulled by <code>npm run update-data</code>, which the site runs on its own every few hours (every 30
-        minutes during games); Game Day scores come live from ESPN. Last refreshed {dateTimeCT(SEASON.fetchedAt)}. Betting lines are shown for information only. Thanks to the nflverse
-        project for making NFL data openly available.
+        Data is pulled by <code>npm run update-data</code>, which the site runs on its own every few hours (every 30 minutes during games);
+        Game Day scores come live from ESPN. Last refreshed {dateTimeCT(SEASON.fetchedAt)}. Betting lines are shown for information only.
+        Thanks to the nflverse project for making NFL data openly available.
       </p>
     </section>
   )
