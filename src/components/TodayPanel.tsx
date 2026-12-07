@@ -17,6 +17,8 @@ interface Props {
   customSeeds: boolean
   onSeedDrop: SeedDrop
   onResetSeeds: () => void
+  /** Replaces the default help line (the Interactive Bracket tab has its own). */
+  hint?: string
 }
 
 const ROUNDS = ['WC', 'DIV', 'CON', 'SB'] as const
@@ -24,7 +26,7 @@ const STEP_MS = 750
 const RUNS = 1000
 
 /** Center of the main tab: bracket + randomizer + simulated odds + divisions. Keyed by seeds in App. */
-export function TodayPanel({ seeds, games, ratings, standings, clinch, customSeeds, onSeedDrop, onResetSeeds }: Props) {
+export function TodayPanel({ seeds, games, ratings, standings, clinch, customSeeds, onSeedDrop, onResetSeeds, hint }: Props) {
   const [shown, setShown] = useState<BracketPicks>({})
   const [animating, setAnimating] = useState(false)
   const [odds, setOdds] = useState<PlayoffOdds[] | null>(null)
@@ -47,13 +49,16 @@ export function TodayPanel({ seeds, games, ratings, standings, clinch, customSee
     setAnimating(true)
     ROUNDS.forEach((round, i) => {
       timers.current.push(
-        window.setTimeout(() => {
-          setShown((prev) => ({
-            ...prev,
-            ...Object.fromEntries(Object.entries(full).filter(([slot]) => slot.includes(`-${round}`) || slot === round)),
-          }))
-          if (i === ROUNDS.length - 1) setAnimating(false)
-        }, STEP_MS * (i + 1)),
+        window.setTimeout(
+          () => {
+            setShown((prev) => ({
+              ...prev,
+              ...Object.fromEntries(Object.entries(full).filter(([slot]) => slot.includes(`-${round}`) || slot === round)),
+            }))
+            if (i === ROUNDS.length - 1) setAnimating(false)
+          },
+          STEP_MS * (i + 1),
+        ),
       )
     })
   }
@@ -90,9 +95,10 @@ export function TodayPanel({ seeds, games, ratings, standings, clinch, customSee
         </div>
       </div>
       <p className="today-hint muted small">
-        {phone
-          ? 'Change seeds with ✎ Edit seeds in the Playoff Picture, or open the Interactive Bracket tab to pick every game.'
-          : 'Drag any team onto a seed to put it in the playoffs.'}
+        {hint ??
+          (phone
+            ? 'Change seeds with ✎ Edit seeds in the Playoff Picture, or open the Interactive Bracket tab to pick every game.'
+            : 'Drag any team onto a seed to put it in the playoffs.')}
       </p>
 
       <CompactBracket seeds={seeds} games={games} picks={shown} onSeedDrop={onSeedDrop} />
@@ -105,11 +111,7 @@ export function TodayPanel({ seeds, games, ratings, standings, clinch, customSee
           Playoff odds
         </button>
       </div>
-      {view === 'odds' && odds ? (
-        <PlayoffOddsChart odds={odds} runs={RUNS} />
-      ) : (
-        <DivisionGrid standings={standings} clinch={clinch} />
-      )}
+      {view === 'odds' && odds ? <PlayoffOddsChart odds={odds} runs={RUNS} /> : <DivisionGrid standings={standings} clinch={clinch} />}
     </section>
   )
 }

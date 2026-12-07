@@ -5,6 +5,7 @@ import { ConferenceStandings } from './components/ConferenceStandings'
 import { FactsView } from './components/FactsView'
 import { FantasyView } from './components/FantasyView'
 import { GameDayView } from './components/GameDayView'
+import { HomeView } from './components/HomeView'
 import { InteractiveBracket } from './components/InteractiveBracket'
 import { GamePicker } from './components/GamePicker'
 import { PickemView } from './components/PickemView'
@@ -16,14 +17,7 @@ import { TEAM_BY_ID, TEAMS } from './data/teams'
 import type { BracketPicks } from './lib/bracket'
 import { computeClinching } from './lib/clinching'
 import { teamRatings } from './lib/ratings'
-import {
-  applyPicks,
-  computeStandings,
-  conferenceRanking,
-  currentWeek,
-  isFinal,
-  regularSeasonWeeks,
-} from './lib/standings'
+import { applyPicks, computeStandings, conferenceRanking, currentWeek, isFinal, regularSeasonWeeks } from './lib/standings'
 import { OpenTeamContext } from './lib/teamPanel'
 import { useLocalStorage } from './lib/useLocalStorage'
 import { useSeasonSim } from './lib/useSeasonSim'
@@ -40,6 +34,7 @@ try {
 }
 
 const TABS = [
+  { id: 'home', label: 'Home' },
   { id: 'standings', label: 'Standings & Picks' },
   { id: 'gameday', label: 'Game Day' },
   { id: 'fantasy', label: 'Fantasy & News' },
@@ -53,7 +48,7 @@ type TabId = (typeof TABS)[number]['id'] | 'about'
 function useHashTab(): [TabId, (t: TabId) => void] {
   const read = (): TabId => {
     const h = location.hash.slice(1)
-    return h === 'about' || TABS.some((t) => t.id === h) ? (h as TabId) : 'standings'
+    return h === 'about' || TABS.some((t) => t.id === h) ? (h as TabId) : 'home'
   }
   const [tab, setTab] = useState<TabId>(read)
   useEffect(() => {
@@ -92,13 +87,16 @@ function App() {
   const games = useMemo(() => applyPicks(season.games, picks), [season, picks])
   const standings = useMemo(() => computeStandings(TEAMS, games), [games])
   const realStandings = useMemo(() => computeStandings(TEAMS, season.games), [season])
+  // Home shows real results only: no picks or custom seeds.
+  const realClinch = useMemo(() => computeClinching(realStandings, season.games, realWeek), [realStandings, season, realWeek])
+  const realSeeds = useMemo(
+    () => ({ AFC: conferenceRanking(realStandings, 'AFC').slice(0, 7), NFC: conferenceRanking(realStandings, 'NFC').slice(0, 7) }),
+    [realStandings],
+  )
   const ratings = useMemo(() => teamRatings(games), [games])
   const clinchWeek = currentWeek(games)
   const clinch = useMemo(() => computeClinching(standings, games, clinchWeek), [standings, games, clinchWeek])
-  const ranking = useMemo(
-    () => ({ AFC: conferenceRanking(standings, 'AFC'), NFC: conferenceRanking(standings, 'NFC') }),
-    [standings],
-  )
+  const ranking = useMemo(() => ({ AFC: conferenceRanking(standings, 'AFC'), NFC: conferenceRanking(standings, 'NFC') }), [standings])
   const { result: sim, running: simRunning } = useSeasonSim(games, clinchWeek)
 
   // Seeds in use: the real top 7, unless the user dragged other teams in.
@@ -165,17 +163,25 @@ function App() {
         </nav>
 
         <main>
+          {tab === 'home' && (
+            <HomeView
+              season={season.season}
+              games={season.games}
+              weeks={weeks}
+              currentWeek={realWeek}
+              standings={realStandings}
+              clinch={realClinch}
+              seeds={realSeeds}
+              go={(t) => {
+                setTab(t)
+                window.scrollTo({ top: 0 })
+              }}
+            />
+          )}
           {tab === 'standings' && (
             <>
               <div className="dashboard">
-                <GamePicker
-                  games={season.games}
-                  picks={picks}
-                  onPick={onPick}
-                  week={pickerWeek}
-                  weeks={weeks}
-                  onWeek={setPickerWeek}
-                />
+                <GamePicker games={season.games} picks={picks} onPick={onPick} week={pickerWeek} weeks={weeks} onWeek={setPickerWeek} />
                 <TodayPanel
                   key={[...seeds.AFC, ...seeds.NFC].map((s) => s.standing.team.id).join(',')}
                   seeds={seeds}
@@ -209,38 +215,48 @@ function App() {
             />
           )}
           {tab === 'bracket' && (
-            <InteractiveBracket
-              seeds={seeds}
-              ranking={ranking}
-              games={games}
-              ratings={ratings}
-              picks={bracketPicks}
-              setPicks={setBracketPicks}
-              seedingFinal={seedingFinal}
-              customSeeds={isCustom}
-              onSeedDrop={setSeed}
-              onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
-            />
+            <>
+              <div className="bracket-today">
+                <TodayPanel
+                  key={[...seeds.AFC, ...seeds.NFC].map((s) => s.standing.team.id).join(',')}
+                  seeds={seeds}
+                  games={games}
+                  ratings={ratings}
+                  standings={standings}
+                  clinch={clinch}
+                  customSeeds={isCustom}
+                  onSeedDrop={setSeed}
+                  onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
+                  hint="Your picks and seeds, played out: 🎲 Randomize one postseason or simulate 1,000. Pick every game yourself below."
+                />
+              </div>
+              <h2 className="section-title">Pick every playoff game</h2>
+              <InteractiveBracket
+                seeds={seeds}
+                ranking={ranking}
+                games={games}
+                ratings={ratings}
+                picks={bracketPicks}
+                setPicks={setBracketPicks}
+                seedingFinal={seedingFinal}
+                customSeeds={isCustom}
+                onSeedDrop={setSeed}
+                onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
+              />
+            </>
           )}
           {tab === 'fantasy' && <FantasyView games={season.games} />}
           {tab === 'facts' && <FactsView games={season.games} />}
           {tab === 'gameday' && <GameDayView season={season} />}
           {tab === 'pickem' && (
-            <PickemView
-              season={season.season}
-              games={season.games}
-              standings={realStandings}
-              weeks={weeks}
-              currentWeek={realWeek}
-            />
+            <PickemView season={season.season} games={season.games} standings={realStandings} weeks={weeks} currentWeek={realWeek} />
           )}
           {tab === 'about' && <AboutPage />}
         </main>
 
         <footer className="site-footer">
           <span>
-            Independent, noncommercial portfolio project. Not affiliated with or endorsed by the NFL or its teams. Data
-            from{' '}
+            Independent, noncommercial portfolio project. Not affiliated with or endorsed by the NFL or its teams. Data from{' '}
             <a href="https://github.com/nflverse" target="_blank" rel="noreferrer">
               nflverse
             </a>

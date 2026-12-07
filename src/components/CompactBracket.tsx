@@ -1,3 +1,4 @@
+import { formatWLT } from '../lib/standings'
 import { buildBracket, type BracketPicks, type Matchup } from '../lib/bracket'
 import { useTeamDrop } from '../lib/dnd'
 import type { Conference, Game, PlayoffSeed } from '../types'
@@ -11,20 +12,19 @@ interface SlotProps {
   m: Matchup
   align: 'left' | 'right'
   onDrop?: (teamId: string) => void // set when this slot is a seed position
+  records?: boolean
 }
 
-function Slot({ seed, m, align, onDrop }: SlotProps) {
+function Slot({ seed, m, align, onDrop, records }: SlotProps) {
   const { over, dropProps } = useTeamDrop(onDrop)
   if (!seed) return <div className="cb-slot tbd">TBD</div>
   const id = seed.standing.team.id
   const state = m.winner ? (m.winner.standing.team.id === id ? 'won' : 'lost') : ''
   return (
-    <div
-      className={`cb-slot ${align} ${state} ${onDrop ? 'droppable' : ''} ${over ? 'drag-over' : ''}`}
-      {...dropProps}
-    >
+    <div className={`cb-slot ${align} ${state} ${onDrop ? 'droppable' : ''} ${over ? 'drag-over' : ''}`} {...dropProps}>
       <span className="cb-seed">{seed.seed}</span>
       <TeamChip teamId={id} />
+      {records && <span className="cb-rec">{formatWLT(seed.standing.record)}</span>}
     </div>
   )
 }
@@ -35,7 +35,9 @@ function Col({
   align,
   conf,
   onSeedDrop,
+  records,
 }: {
+  records?: boolean
   title: string
   matchups: Matchup[]
   align: 'left' | 'right'
@@ -54,8 +56,8 @@ function Col({
       <div className="cb-games">
         {matchups.map((m) => (
           <div key={m.slot} className={`cb-matchup ${m.winner ? 'decided' : ''}`}>
-            <Slot seed={m.top} m={m} align={align} onDrop={dropFor(m, m.top, true)} />
-            <Slot seed={m.bottom} m={m} align={align} onDrop={dropFor(m, m.bottom, false)} />
+            <Slot seed={m.top} m={m} align={align} onDrop={dropFor(m, m.top, true)} records={records} />
+            <Slot seed={m.bottom} m={m} align={align} onDrop={dropFor(m, m.bottom, false)} records={records} />
           </div>
         ))}
       </div>
@@ -68,10 +70,11 @@ interface Props {
   games: Game[]
   picks?: BracketPicks // simulated winners to show
   onSeedDrop?: SeedDrop
+  records?: boolean // show each team's record (Home)
 }
 
 /** "If the season ended today" bracket; seeds accept dragged teams. */
-export function CompactBracket({ seeds, games, picks = {}, onSeedDrop }: Props) {
+export function CompactBracket({ seeds, games, picks = {}, onSeedDrop, records }: Props) {
   const b = buildBracket(seeds, picks, games)
   const champ = b.superBowl.winner
   return (
@@ -81,8 +84,8 @@ export function CompactBracket({ seeds, games, picks = {}, onSeedDrop }: Props) 
         <span className="nfc">NFC</span>
       </div>
       <div className="cb-board">
-        <Col title="Wild Card" matchups={b.AFC.wildCard} align="left" conf="AFC" onSeedDrop={onSeedDrop} />
-        <Col title="Divisional" matchups={b.AFC.divisional} align="left" conf="AFC" onSeedDrop={onSeedDrop} />
+        <Col title="Wild Card" matchups={b.AFC.wildCard} align="left" conf="AFC" onSeedDrop={onSeedDrop} records={records} />
+        <Col title="Divisional" matchups={b.AFC.divisional} align="left" conf="AFC" onSeedDrop={onSeedDrop} records={records} />
         <Col title="Conference" matchups={[b.AFC.championship]} align="left" />
         <div className="cb-col">
           <div className="round-title">Super Bowl</div>
@@ -101,8 +104,8 @@ export function CompactBracket({ seeds, games, picks = {}, onSeedDrop }: Props) 
           </div>
         </div>
         <Col title="Conference" matchups={[b.NFC.championship]} align="right" />
-        <Col title="Divisional" matchups={b.NFC.divisional} align="right" conf="NFC" onSeedDrop={onSeedDrop} />
-        <Col title="Wild Card" matchups={b.NFC.wildCard} align="right" conf="NFC" onSeedDrop={onSeedDrop} />
+        <Col title="Divisional" matchups={b.NFC.divisional} align="right" conf="NFC" onSeedDrop={onSeedDrop} records={records} />
+        <Col title="Wild Card" matchups={b.NFC.wildCard} align="right" conf="NFC" onSeedDrop={onSeedDrop} records={records} />
       </div>
     </div>
   )

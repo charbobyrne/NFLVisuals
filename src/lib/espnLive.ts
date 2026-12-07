@@ -42,6 +42,8 @@ export interface LiveGame {
   homeWinProb: number | null
   broadcast: string | null
   venue: string | null
+  /** Dome or closed roof (ESPN's venue.indoor). */
+  indoor: boolean
   weather: string | null
 }
 
@@ -65,7 +67,7 @@ function side(c: Json, sit: Json): LiveSide {
     score: num(c.score),
     linescores: (c.linescores ?? []).map((l: Json) => num(l.value)),
     record: c.records?.find((r: Json) => r.type === 'total')?.summary ?? '',
-    timeouts: sit ? (c.homeAway === 'home' ? sit.homeTimeouts : sit.awayTimeouts) ?? null : null,
+    timeouts: sit ? ((c.homeAway === 'home' ? sit.homeTimeouts : sit.awayTimeouts) ?? null) : null,
   }
 }
 
@@ -100,6 +102,7 @@ export function parseScoreboard(j: Json): Scoreboard {
       homeWinProb: p ? num(p.homeWinPercentage) : null,
       broadcast: c.broadcast ?? c.broadcasts?.[0]?.names?.[0] ?? null,
       venue: c.venue?.fullName ?? null,
+      indoor: !!c.venue?.indoor,
       weather: e.weather ? weatherText(e.weather) : null,
     }
   })
@@ -114,6 +117,13 @@ export function parseScoreboard(j: Json): Scoreboard {
 
 export async function fetchScoreboard(signal?: AbortSignal): Promise<Scoreboard> {
   const res = await fetch(`${BASE}/scoreboard`, { signal, cache: 'no-store' })
+  if (!res.ok) throw new Error(`ESPN scoreboard ${res.status}`)
+  return parseScoreboard(await res.json())
+}
+
+/** Any regular-season week's scoreboard (past, current or future): scores, TV, venue, forecast. */
+export async function fetchWeekScoreboard(season: number, week: number, signal?: AbortSignal): Promise<Scoreboard> {
+  const res = await fetch(`${BASE}/scoreboard?seasontype=2&week=${week}&dates=${season}`, { signal, cache: 'no-store' })
   if (!res.ok) throw new Error(`ESPN scoreboard ${res.status}`)
   return parseScoreboard(await res.json())
 }
@@ -260,7 +270,9 @@ export function parseSummary(j: Json): GameSummary {
         {
           category: cat,
           labels: s.labels,
-          rows: s.athletes.slice(0, cat === 'defensive' ? 5 : 6).map((a: Json) => ({ name: a.athlete?.shortName ?? a.athlete?.displayName, stats: a.stats })),
+          rows: s.athletes
+            .slice(0, cat === 'defensive' ? 5 : 6)
+            .map((a: Json) => ({ name: a.athlete?.shortName ?? a.athlete?.displayName, stats: a.stats })),
         },
       ]
     })
@@ -270,7 +282,8 @@ export function parseSummary(j: Json): GameSummary {
   const playTime = new Map<string, number>()
   const allDrives: Json[] = [...(j.drives?.previous ?? [])]
   if (j.drives?.current && !allDrives.some((d) => d.id === j.drives.current.id)) allDrives.push(j.drives.current)
-  for (const d of allDrives) for (const p of d.plays ?? []) playTime.set(String(p.id), elapsed(num(p.period?.number), p.clock?.displayValue))
+  for (const d of allDrives)
+    for (const p of d.plays ?? []) playTime.set(String(p.id), elapsed(num(p.period?.number), p.clock?.displayValue))
   let lastT = 0
   const winProb = (j.winprobability ?? []).map((w: Json) => {
     const t = playTime.get(String(w.playId)) ?? lastT
