@@ -4,7 +4,7 @@ An NFL playoff predictor and season visualizer, built with React + TypeScript + 
 
 ## Live site
 
-https://nfl.charlesbobyrne.com (GitHub Pages). The "Refresh data & deploy" workflow rebuilds it on every push to `main`, every 3 hours, and every 30 minutes during NFL game windows.
+https://football.charlesbobyrne.com (GitHub Pages). The "Refresh data & deploy" workflow rebuilds it on every push to `main`, every 3 hours, and every 30 minutes during NFL game windows.
 
 ## Getting started
 
@@ -66,5 +66,5 @@ This is an independent, noncommercial portfolio project, not affiliated with the
 - [x] NFL Facts tab: quick facts, sortable team & position leader tables (QB/RB/WR/TE/defense/kickers)
 - [ ] Shareable predictions (URL state)
 - [x] Scheduled GitHub Actions data refresh + rebuild/redeploy (.github/workflows/deploy.yml; generated JSON rebuilt each run, repo copies are fallback)
-- [x] Hosted on GitHub Pages at https://nfl.charlesbobyrne.com, linked from charlesbobyrne.com Hobbies
+- [x] Hosted on GitHub Pages at https://football.charlesbobyrne.com, linked from charlesbobyrne.com Hobbies
 - [x] Offseason handling (new schedule out, stats files not yet published → last season's stats)
