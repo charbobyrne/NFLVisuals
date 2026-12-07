@@ -17,6 +17,8 @@ import type { Conference, Game, PlayoffSeed } from '../types'
 import { CompactBracket } from './CompactBracket'
 import { ConferenceStandings } from './ConferenceStandings'
 import { DivisionGrid } from './DivisionGrid'
+import { sourcesDisagree, useEspnLine } from '../lib/lineCheck'
+import { LineDisagreement } from './LineCheck'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
@@ -125,6 +127,11 @@ function GameCard({
   const hs = score('home')
   const winner = final && as != null && hs != null && as !== hs ? (as > hs ? g.away : g.home) : null
   const upset = !!(winner && lineFav && winner !== lineFav)
+  // Finished games keep ESPN's line only in its game summary: check it for upsets and close lines,
+  // where the two sources are most likely to disagree on the favorite.
+  const finalLine = useEspnLine(live?.id, final && (upset || (g.spread != null && Math.abs(g.spread) <= 3)))
+  const espnLine = final ? finalLine : live?.line
+  const disagree = !!espnLine && sourcesDisagree(g, espnLine)
 
   const row = (side: 'away' | 'home') => {
     const id = side === 'home' ? g.home : g.away
@@ -176,7 +183,8 @@ function GameCard({
           )}
         </div>
       )}
-      {upset && (
+      {disagree && <LineDisagreement g={g} espnLine={espnLine!} winner={winner} />}
+      {upset && !disagree && (
         <div className="hg-upset">
           ⚠️ <b>Upset:</b> {TEAM_BY_ID.get(winner!)?.name} won as {g.spread ? `a ${Math.abs(g.spread)}-point` : 'the'} underdog
           {g.spread ? '' : ' by the moneyline'} ({spreadText(g)})

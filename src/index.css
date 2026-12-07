@@ -1023,3 +1023,6 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
 .hg-upset b { color: #fb923c; }
 .pk-card.focused { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.35); scroll-margin-top: 3.5rem; }
 .gd-main { scroll-margin-top: 3.5rem; }
+.line-diff { font-size: 0.75rem; color: var(--text); background: rgba(165, 180, 252, 0.08); border: 1px solid rgba(165, 180, 252, 0.3); border-radius: 6px; padding: 0.35rem 0.5rem; display: flex; flex-direction: column; gap: 0.1rem; text-align: left; }
+.line-diff-title { font-weight: 800; color: #a5b4fc; }
+.line-diff b { color: var(--text-h); }

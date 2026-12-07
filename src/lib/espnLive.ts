@@ -45,6 +45,8 @@ export interface LiveGame {
   /** Dome or closed roof (ESPN's venue.indoor). */
   indoor: boolean
   weather: string | null
+  /** ESPN's betting line, e.g. "KC -1.5" (upcoming games only). */
+  line: string | null
 }
 
 export interface Scoreboard {
@@ -77,6 +79,12 @@ function weatherText(w: Json) {
   return [w.temperature != null ? `${w.temperature}°` : '', cond].filter(Boolean).join(' ') || null
 }
 
+/** Favored team (nflverse id) from an ESPN line like "KC -1.5"; null for EVEN or unknown. */
+export function lineFavorite(details: string | null | undefined): string | null {
+  const m = details?.match(/^([A-Z]{2,4})\s+-\d/)
+  return m ? teamId(m[1]) : null
+}
+
 export function parseScoreboard(j: Json): Scoreboard {
   const games: LiveGame[] = (j.events ?? []).map((e: Json): LiveGame => {
     const c = e.competitions[0]
@@ -103,6 +111,7 @@ export function parseScoreboard(j: Json): Scoreboard {
       broadcast: c.broadcast ?? c.broadcasts?.[0]?.names?.[0] ?? null,
       venue: c.venue?.fullName ?? null,
       indoor: !!c.venue?.indoor,
+      line: c.odds?.[0]?.details ?? null,
       weather: e.weather ? weatherText(e.weather) : null,
     }
   })

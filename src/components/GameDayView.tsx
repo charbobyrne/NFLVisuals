@@ -9,6 +9,8 @@ import { usePolling } from '../lib/usePolling'
 import { useLocalStorage } from '../lib/useLocalStorage'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import type { Conference, Game, GamePicks, SeasonData, Team } from '../types'
+import { sourcesDisagree } from '../lib/lineCheck'
+import { LineDisagreement } from './LineCheck'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
@@ -398,7 +400,7 @@ function Pregame({ game }: { game: LiveGame }) {
   )
 }
 
-function GameDetail({ game, pick, now }: { game: LiveGame; pick?: string; now: number }) {
+function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pick?: string; now: number }) {
   const summary = usePolling(
     (signal) => fetchSummary(game.id, signal),
     () => (game.state === 'in' ? SUMMARY_LIVE_MS : game.state === 'pre' ? 5 * 60_000 : null),
@@ -442,6 +444,19 @@ function GameDetail({ game, pick, now }: { game: LiveGame; pick?: string; now: n
               Line {s.line}
               {s.overUnder != null && ` · O/U ${s.overUnder}`}
             </div>
+          )}
+          {s?.line && ours && sourcesDisagree(ours, s.line) && (
+            <LineDisagreement
+              g={ours}
+              espnLine={s.line}
+              winner={
+                game.state === 'post' && game.home.score !== game.away.score
+                  ? game.home.score > game.away.score
+                    ? game.home.team
+                    : game.away.team
+                  : null
+              }
+            />
           )}
           {pick && (
             <div className="small">
@@ -737,7 +752,9 @@ export function GameDayView({ season, initialGame }: { season: SeasonData; initi
             <button className="secondary gd-back" onClick={scrollToGames}>
               ↑ All games
             </button>
-            {current && <GameDetail key={current.id} game={current} pick={pickFor(current)} now={now} />}
+            {current && (
+              <GameDetail key={current.id} game={current} ours={matchGame(season.games, current)} pick={pickFor(current)} now={now} />
+            )}
             <IfScoresHold season={season} board={b} />
             <p className="muted small">
               Live data from ESPN’s public scoreboard; it can run a few seconds to ~30 seconds behind the broadcast.
