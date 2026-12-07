@@ -101,7 +101,7 @@ function Detail({ r, week, injuryOpen, onInjury }: { r: Row; week: number; injur
           🩹 {injuryOpen ? 'Hide injury report' : p.injury ? 'Full injury report' : 'Injury report & history'}
         </button>
       </div>
-      {injuryOpen && <InjuryReport p={p} />}
+      {injuryOpen && <InjuryReport p={{ id: p.id, name: p.name, pos: p.pos, injury: p.injury }} />}
       <div className="ff-outlook">
         <div className="round-title">News &amp; matchup outlook {p.outlook ? `· Week ${p.outlook.week}` : ''}</div>
         <p>{p.outlook?.text ?? 'No analyst write-up published for this week yet.'}</p>

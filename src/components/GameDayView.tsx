@@ -1,3 +1,5 @@
+import { Endzone } from './Endzone'
+import { endzoneGames } from '../lib/endzone'
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { INJURIES } from '../data/context'
 import { TEAM_BY_ID, TEAMS } from '../data/teams'
@@ -10,6 +12,7 @@ import { useLocalStorage } from '../lib/useLocalStorage'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import type { Conference, Game, GamePicks, SeasonData, Team } from '../types'
 import { sourcesDisagree } from '../lib/lineCheck'
+import { CoachesMindBox, CoachesMindFull } from './CoachesMind'
 import { LineDisagreement } from './LineCheck'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
@@ -410,6 +413,20 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
   const away = TEAM_BY_ID.get(game.away.team)
   const periods = Math.max(4, game.home.linescores.length, game.away.linescores.length)
   const recentPlays = s?.currentDrive?.plays.length ? s.currentDrive.plays : (s?.drives.at(-1)?.plays ?? [])
+  const [mind, setMind] = useState(false)
+  const allDrives = useMemo(() => (s ? [...s.drives, ...(s.currentDrive ? [s.currentDrive] : [])] : []), [s])
+  const openMind = () => {
+    setMind(true)
+    requestAnimationFrame(() => document.querySelector('.gd-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
+
+  if (mind && s) {
+    return (
+      <div className="gd-detail">
+        <CoachesMindFull game={game} drives={allDrives} homeWinProb={game.homeWinProb} onClose={() => setMind(false)} />
+      </div>
+    )
+  }
 
   return (
     <div className="gd-detail">
@@ -512,6 +529,8 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
           )}
         </section>
       )}
+
+      {s && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
 
       {summary.error && !s && <div className="panel muted">Couldn’t load game details ({summary.error}). Retrying…</div>}
       {!s && !summary.error && <div className="panel muted">Loading game details…</div>}
@@ -691,6 +710,15 @@ export function GameDayView({ season, initialGame }: { season: SeasonData; initi
   const current =
     games.find((g) => g.id === selected) ?? games.find((g) => g.state === 'in') ?? games.find((g) => g.state === 'pre') ?? games.at(-1)
   const live = games.filter((g) => g.state === 'in').length
+  // ENDZONE only exists when several games are on at once.
+  const ezGames = useMemo(() => endzoneGames(games), [games])
+  const [view, setView] = useState<'games' | 'endzone'>('games')
+  const showEz = view === 'endzone' && ezGames.length > 0
+  const openFromEz = (id: string) => {
+    setView('games')
+    setSelected(id)
+    requestAnimationFrame(() => document.querySelector('.gd-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }
   const groups: [string, LiveGame[]][] = [
     ['Live', games.filter((g) => g.state === 'in')],
     ['Upcoming', games.filter((g) => g.state === 'pre')],
@@ -715,6 +743,16 @@ export function GameDayView({ season, initialGame }: { season: SeasonData; initi
             {live > 0 ? `auto-refresh every ${SCOREBOARD_LIVE_MS / 1000}s` : 'refreshes faster when games are live'}
             {board.error && <span className="gd-err"> · {board.error}</span>}
           </span>
+          {ezGames.length > 0 && (
+            <div className="gd-viewtoggle" role="tablist" aria-label="View">
+              <button role="tab" aria-selected={!showEz} className={!showEz ? 'on' : ''} onClick={() => setView('games')}>
+                Games
+              </button>
+              <button role="tab" aria-selected={showEz} className={`ez-btn ${showEz ? 'on' : ''}`} onClick={() => setView('endzone')}>
+                ENDZONE
+              </button>
+            </div>
+          )}
           <button className="secondary" style={{ marginLeft: 'auto' }} onClick={board.refresh}>
             ↻ Refresh
           </button>
@@ -732,7 +770,9 @@ export function GameDayView({ season, initialGame }: { season: SeasonData; initi
       {!b && !board.error && <div className="panel muted">Loading this week’s games…</div>}
       {!b && board.error && <div className="panel muted">Couldn’t reach the live scoreboard ({board.error}). Retrying…</div>}
 
-      {b && (
+      {b && showEz && <Endzone games={ezGames} onOpen={openFromEz} />}
+
+      {b && !showEz && (
         <div className="gd-layout">
           <aside className="gd-list">
             {groups.map(

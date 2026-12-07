@@ -36,6 +36,8 @@ export interface LiveGame {
   /** nflverse id of the team with the ball. */
   possession: string | null
   downDistance: string | null
+  /** Yards from the offense to the end zone it's attacking (live games). */
+  yardsToEndzone: number | null
   isRedZone: boolean
   lastPlay: string | null
   /** Home team win probability 0–1 (live games only). */
@@ -85,6 +87,16 @@ export function lineFavorite(details: string | null | undefined): string | null 
   return m ? teamId(m[1]) : null
 }
 
+/** From ESPN's "KC 35" spot text: yards to go for the team with the ball. */
+function yardsToGo(sit: Json, offense: string | null): number | null {
+  if (sit?.yardsToEndzone != null) return num(sit.yardsToEndzone)
+  const m = String(sit?.possessionText ?? '').match(/^([A-Z]{2,4})?\s*(\d+)$/)
+  if (!m || !offense) return null
+  const n = Number(m[2])
+  if (!m[1] || n === 50) return 50
+  return teamId(m[1]) === offense ? 100 - n : n
+}
+
 export function parseScoreboard(j: Json): Scoreboard {
   const games: LiveGame[] = (j.events ?? []).map((e: Json): LiveGame => {
     const c = e.competitions[0]
@@ -105,6 +117,7 @@ export function parseScoreboard(j: Json): Scoreboard {
       home: side(home, sit),
       possession: sit?.possession ? teamId(byEspn(sit.possession)?.team?.abbreviation) : null,
       downDistance: sit?.downDistanceText ?? null,
+      yardsToEndzone: yardsToGo(sit, sit?.possession ? teamId(byEspn(sit.possession)?.team?.abbreviation) : null),
       isRedZone: !!sit?.isRedZone,
       lastPlay: sit?.lastPlay?.text ?? null,
       homeWinProb: p ? num(p.homeWinPercentage) : null,
@@ -172,7 +185,31 @@ export interface Play {
   downDistance: string | null
   yards: number
   scoring: boolean
+  /** Situation before and after the snap (null for kickoffs, timeouts, etc.). */
+  start: PlaySpot | null
+  end: PlaySpot | null
+  awayScore: number // score after the play
+  homeScore: number
 }
+
+export interface PlaySpot {
+  down: number
+  distance: number
+  yardsToEndzone: number
+  teamEspnId: string // team with the ball
+  text: string // "3rd & 4 at LAR 35"
+}
+
+const spot = (s: Json): PlaySpot | null =>
+  s && s.down > 0 && s.yardsToEndzone != null
+    ? {
+        down: num(s.down),
+        distance: num(s.distance),
+        yardsToEndzone: num(s.yardsToEndzone),
+        teamEspnId: String(s.team?.id ?? ''),
+        text: String(s.downDistanceText ?? '').replace(/\b([A-Z]{2,4})(?= \d)/g, (m: string) => teamId(m)),
+      }
+    : null
 
 export interface Drive {
   id: string
@@ -223,6 +260,10 @@ function play(p: Json): Play {
     downDistance: p.start?.downDistanceText ?? null,
     yards: num(p.statYardage),
     scoring: !!p.scoringPlay,
+    start: spot(p.start),
+    end: spot(p.end),
+    awayScore: num(p.awayScore),
+    homeScore: num(p.homeScore),
   }
 }
 

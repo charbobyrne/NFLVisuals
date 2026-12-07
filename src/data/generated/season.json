@@ -1,7 +1,7 @@
 {
   "season": 2026,
-  "fetchedAt": "2026-12-07T06:13:24.780Z",
-  "sourceUpdatedAt": "2026-12-07T06:05:19Z",
+  "fetchedAt": "2026-12-07T06:38:10.792Z",
+  "sourceUpdatedAt": "2026-12-07T06:35:19Z",
   "source": "nflverse/nfldata",
   "games": [
     {
@@ -3281,8 +3281,8 @@
       "overtime": false,
       "divGame": false,
       "spread": 6.5,
-      "homeMoneyline": -308,
-      "awayMoneyline": 250,
+      "homeMoneyline": -304,
+      "awayMoneyline": 247,
       "total": 51.5
     },
     {
@@ -3519,8 +3519,8 @@
       "overtime": false,
       "divGame": false,
       "spread": -2.5,
-      "homeMoneyline": 127,
-      "awayMoneyline": -151,
+      "homeMoneyline": 123,
+      "awayMoneyline": -145,
       "total": 49.5
     },
     {

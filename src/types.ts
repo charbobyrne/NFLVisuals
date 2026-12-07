@@ -309,4 +309,5 @@ export interface InjuryHistoryData {
   seasons: [number, number]
   typical: Record<string, { all: InjuryTypical; out: InjuryTypical | null }> // `out` = ruled Out the first week
   players: Record<string, InjuryEpisode[]> // ESPN player id -> episodes, newest first
+  byName: Record<string, InjuryEpisode[]> // nameKey(name, pos) -> episodes, for other players on this week's report
 }

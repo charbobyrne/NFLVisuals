@@ -8,6 +8,7 @@
 //   leaders.json    season leaders by position + team sacks/kicking (nflverse stats)
 //   fantasy.json    top fantasy players, projections, outlooks, news (ESPN fantasy + nflverse)
 //   injury-history.json  fantasy players' past injuries + typical games missed by injury (nflverse)
+//   playcalling.json     league play-call rates by situation + each offense's tendencies (nflverse pbp)
 //
 // Runs before `npm run dev` / `npm run build` (including the scheduled GitHub
 // Actions rebuild), or by hand:  npm run update-data
@@ -22,6 +23,7 @@ import { buildFantasy } from './build/fantasy.ts'
 import { buildHistory } from './build/history.ts'
 import { buildInjuries, keyPlayers } from './build/injuries.ts'
 import { buildInjuryHistory } from './build/injuryHistory.ts'
+import { buildPlayCalling, fetchPlays } from './build/playCalling.ts'
 import { buildLeaders } from './build/leaders.ts'
 import { buildTeamStats } from './build/teamStats.ts'
 
@@ -89,6 +91,7 @@ async function main() {
   ])
   const injuryRows = hasStats ? (injuryRowsNew ?? []) : []
   let fantasyPlayers: FantasyPlayer[] | null = null
+  let injuredNow: { name: string; pos: string }[] = []
 
   await step('teamstats', async () => {
     await write('teamstats.json', {
@@ -101,6 +104,7 @@ async function main() {
   await step('injuries', async () => {
     const inj = buildInjuries(injuryRows, keyPlayers(playerWeekCur, statsYear), year, week)
     await write('injuries.json', inj)
+    injuredNow = Object.values(inj.teams).flatMap((l) => l.filter((i) => i.key).map((i) => ({ name: i.name, pos: i.pos })))
     log(`injuries: week ${inj.week} report (${injuryRows.length ? 'live' : 'none published yet'})`)
   })
 
@@ -116,6 +120,16 @@ async function main() {
     await write('fantasy.json', f)
     log(`fantasy: ${f.players.length} players, ${f.news.length} headlines`)
     fantasyPlayers = f.players
+  })
+
+  await step('playcalling', async () => {
+    const seasons = [statsYear - 1, statsYear]
+    log(`fetching nflverse play-by-play ${seasons.join(', ')}`)
+    const plays = new Map<number, Awaited<ReturnType<typeof fetchPlays>>>()
+    for (const s of seasons) plays.set(s, await fetchPlays(s)) // one at a time: these files are large
+    const pc = buildPlayCalling(seasons, plays, statsYear)
+    await write('playcalling.json', pc)
+    log(`play calling: ${Object.keys(pc.league).length} situations, ${Object.keys(pc.teams).length} teams (through week ${pc.throughWeek})`)
   })
 
   await step('injury-history', async () => {
@@ -139,9 +153,12 @@ async function main() {
       new Map(seasons.map((s, i) => [s, stats[i]])),
       gameRows,
       fantasyPlayers,
+      injuredNow,
     )
     await write('injury-history.json', h)
-    log(`injury history: ${Object.keys(h.typical).length} injury types, ${Object.keys(h.players).length} players with past injuries`)
+    log(
+      `injury history: ${Object.keys(h.typical).length} injury types, ${Object.keys(h.players).length} fantasy + ${Object.keys(h.byName).length} other players with past injuries`,
+    )
   })
 }
 

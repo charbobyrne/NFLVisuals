@@ -55,3 +55,15 @@ export async function fetchPlayerNews(id: number, signal?: AbortSignal): Promise
     }))
     .filter((n: PlayerNews) => n.text)
 }
+
+/** ESPN athlete id for an NFL player found by name (for players outside fantasy.json). */
+export async function findEspnId(name: string, signal?: AbortSignal): Promise<number | null> {
+  const q = encodeURIComponent(name)
+  const res = await fetch(`https://site.web.api.espn.com/apis/common/v3/search?query=${q}&limit=5&type=player&sport=football&league=nfl`, {
+    signal,
+  })
+  if (!res.ok) throw new Error(`ESPN search ${res.status}`)
+  const j: Json = await res.json()
+  const hit = (j.items ?? []).find((i: Json) => i.league === 'nfl' && i.type === 'player')
+  return hit ? Number(hit.id) : null
+}

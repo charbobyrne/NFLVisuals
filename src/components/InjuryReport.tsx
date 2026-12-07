@@ -1,18 +1,27 @@
-// Full injury report for one fantasy player: ESPN's live status and estimated
+// Full injury report for one player: ESPN's live status and estimated
 // return, the latest injury news, how long similar injuries usually keep
 // players out (from past NFL injury reports), and the player's prior injuries.
 
 import { useEffect, useState } from 'react'
 import { INJURIES, INJURY_HISTORY } from '../data/context'
-import { fetchPlayerInjury, fetchPlayerNews, type PlayerInjury, type PlayerNews } from '../lib/espnPlayer'
+import { fetchPlayerInjury, fetchPlayerNews, findEspnId, type PlayerInjury, type PlayerNews } from '../lib/espnPlayer'
+import { nameKey } from '../lib/names'
 import { dateCT, timeCT } from '../lib/time'
-import type { FantasyPlayer, InjuryTypical } from '../types'
+import type { InjuryTypical } from '../types'
+
+/** Who the report is for. `id` is the ESPN athlete id when known (fantasy players). */
+export interface InjuryPerson {
+  id?: number
+  name: string
+  pos: string
+  injury?: string | null // last known status or injury, e.g. QUESTIONABLE
+}
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const games = (n: number) => `${n} game${n === 1 ? '' : 's'}`
 
 /** Injury type for the estimate: ESPN's live report, else the latest nflverse report. */
-function injuryType(p: FantasyPlayer, live: PlayerInjury | null): string | null {
+function injuryType(p: InjuryPerson, live: PlayerInjury | null): string | null {
   const raw =
     live?.type ??
     Object.values(INJURIES.teams)
@@ -50,14 +59,23 @@ function useLoad<T>(load: (signal: AbortSignal) => Promise<T>, deps: unknown[]) 
   return state
 }
 
-export function InjuryReport({ p }: { p: FantasyPlayer }) {
-  const live = useLoad<PlayerInjury | null>((s) => fetchPlayerInjury(p.id, s), [p.id])
-  const news = useLoad<PlayerNews[]>((s) => fetchPlayerNews(p.id, s), [p.id])
+export function InjuryReport({ p }: { p: InjuryPerson }) {
+  // Players outside the fantasy list are looked up on ESPN by name.
+  const found = useLoad<number | null>((s) => (p.id ? Promise.resolve(p.id) : findEspnId(p.name, s)), [p.id, p.name])
+  const id = found.data
+  const live = useLoad<PlayerInjury | null>(
+    (s) => (id ? fetchPlayerInjury(id, s) : found.done ? Promise.reject() : new Promise(() => {})),
+    [id, found.done],
+  )
+  const news = useLoad<PlayerNews[]>(
+    (s) => (id ? fetchPlayerNews(id, s) : found.done ? Promise.reject() : new Promise(() => {})),
+    [id, found.done],
+  )
   const inj = live.data
   const type = injuryType(p, inj)
   const typical = type ? INJURY_HISTORY.typical[type] : undefined
   const ruledOut = /out|reserve/i.test(inj?.status ?? p.injury ?? '')
-  const prior = INJURY_HISTORY.players[String(p.id)] ?? []
+  const prior = (p.id ? INJURY_HISTORY.players[String(p.id)] : undefined) ?? INJURY_HISTORY.byName[nameKey(p.name, p.pos)] ?? []
   const [from, to] = INJURY_HISTORY.seasons
   const items = (news.data ?? []).slice(0, 5)
 

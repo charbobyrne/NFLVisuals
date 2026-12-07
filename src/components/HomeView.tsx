@@ -9,6 +9,7 @@ import { clinchMarker, GOAL_LABEL, type TeamClinch } from '../lib/clinching'
 import { fetchWeekScoreboard, type LiveGame, type Scoreboard } from '../lib/espnLive'
 import { fetchNews } from '../lib/espnNews'
 import { favorite, formatML, impliedProbs, spreadText } from '../lib/matchup'
+import { nameKey } from '../lib/names'
 import { formatWLT, isFinal, type Standings } from '../lib/standings'
 import { dateCT, kickoffDate, timeCT } from '../lib/time'
 import { useIsPhone } from '../lib/useMediaQuery'
@@ -19,6 +20,7 @@ import { ConferenceStandings } from './ConferenceStandings'
 import { DivisionGrid } from './DivisionGrid'
 import { sourcesDisagree, useEspnLine } from '../lib/lineCheck'
 import { LineDisagreement } from './LineCheck'
+import { InjuryReport } from './InjuryReport'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
@@ -430,25 +432,41 @@ function InjuriesMini({ games, week, go }: { games: Game[]; week: number; go: Pr
       const pb = POS_ORDER.indexOf(b.pos)
       return (pa < 0 ? 9 : pa) - (pb < 0 ? 9 : pb) || a.status.localeCompare(b.status)
     })
+  const [openKey, setOpenKey] = useState<string | null>(null)
+  const [all, setAll] = useState(false)
+  const fantasyId = (name: string, pos: string) => FANTASY.players.find((p) => nameKey(p.name, p.pos) === nameKey(name, pos))?.id
   return (
-    <Card title={`Key injuries · Week ${INJURIES.week}`} link="Matchups" to="pickem" go={go}>
+    <Card title={`Key injuries · Week ${INJURIES.week}`} link="Matchups" to="pickem" go={go} className="home-injuries">
       {list.length === 0 ? (
         <p className="muted small">No key players ruled out for the games left this week.</p>
       ) : (
         <div className="home-list">
-          {list.slice(0, 8).map((i) => (
-            <div key={i.team + i.name} className="home-row">
-              <TeamLogo team={i.team} size={18} />
-              <span className="home-row-main">
-                {i.name} <span className="muted small">{i.pos}</span>
-              </span>
-              <span className={`inj-status home-inj ${i.status.toLowerCase()}`}>{i.status}</span>
-              <span className="muted small home-row-end">{i.injury}</span>
-            </div>
-          ))}
-          {list.length > 8 && <div className="muted small">+{list.length - 8} more key players out or doubtful</div>}
+          {(all ? list : list.slice(0, 8)).map((i) => {
+            const k = i.team + i.name
+            const open = openKey === k
+            return (
+              <div key={k} className={`home-inj-item ${open ? 'open' : ''}`}>
+                <button className="home-row home-row-btn" onClick={() => setOpenKey(open ? null : k)} aria-expanded={open}>
+                  <TeamLogo team={i.team} size={18} />
+                  <span className="home-row-main">
+                    {i.name} <span className="muted small">{i.pos}</span>
+                  </span>
+                  <span className={`inj-status home-inj ${i.status.toLowerCase()}`}>{i.status}</span>
+                  <span className="muted small home-row-end">{i.injury}</span>
+                  <span className="home-row-chev">{open ? '▴' : '▾'}</span>
+                </button>
+                {open && <InjuryReport p={{ id: fantasyId(i.name, i.pos), name: i.name, pos: i.pos, injury: i.status }} />}
+              </div>
+            )
+          })}
+          {list.length > 8 && (
+            <button className="link-btn home-inj-more" onClick={() => setAll((a) => !a)}>
+              {all ? 'Show fewer' : `Show all ${list.length} key players out or doubtful`}
+            </button>
+          )}
         </div>
       )}
+      <div className="muted small">Tap a player for the full injury report: latest news, typical recovery time and past injuries.</div>
     </Card>
   )
 }

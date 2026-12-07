@@ -7,6 +7,7 @@
 // as season-ending (players moved to injured reserve drop off the report, so the
 // stats check is what catches long absences).
 
+import { nameKey } from '../../src/lib/names.ts'
 import type { FantasyPlayer, InjuryEpisode, InjuryHistoryData, InjuryTypical } from '../../src/types.ts'
 
 type Row = Record<string, string>
@@ -35,18 +36,10 @@ export function normalizeInjury(raw: string): string | null {
   return map[lower] ?? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()
 }
 
-/** Lowercase, no punctuation or Jr./III suffixes: matches ESPN and nflverse names. */
-export const nameKey = (name: string, pos: string) =>
-  `${name
-    .toLowerCase()
-    .replace(/[.'’-]/g, '')
-    .replace(/\b(jr|sr|ii|iii|iv|v)\b/g, '')
-    .replace(/\s+/g, ' ')
-    .trim()}|${pos}`
-
 interface RawEpisode extends InjuryEpisode {
   key: string // nameKey
   wasOut: boolean // ruled Out in the first listed week
+  pos: string
 }
 
 /** Episodes for one season. `games` are nflverse games.csv rows (any seasons). */
@@ -70,7 +63,7 @@ function seasonEpisodes(season: number, injuries: Row[], stats: Row[], games: Ro
   // Injury report rows per player, by week.
   const byPlayer = new Map<string, Row[]>()
   for (const r of injuries) {
-    if (Number(r.season) !== season || r.game_type !== 'REG' || !SKILL.has(r.position) || !STATUSES.has(r.report_status)) continue
+    if (Number(r.season) !== season || r.game_type !== 'REG' || !STATUSES.has(r.report_status)) continue
     ;(byPlayer.get(r.gsis_id) ?? byPlayer.set(r.gsis_id, []).get(r.gsis_id)!).push(r)
   }
 
@@ -108,6 +101,7 @@ function seasonEpisodes(season: number, injuries: Row[], stats: Row[], games: Ro
         missed: missedWeeks.length,
         seasonEnding: back === undefined,
         wasOut: first.report_status === 'Out',
+        pos: first.position,
       })
     }
   }
@@ -135,12 +129,13 @@ export function buildInjuryHistory(
   statsBySeason: Map<number, Row[]>,
   games: Row[],
   players: FantasyPlayer[],
+  injuredNow: { name: string; pos: string }[], // key players on this week's report (any position)
 ): InjuryHistoryData {
   const episodes = seasons.flatMap((s) => seasonEpisodes(s, injuriesBySeason.get(s) ?? [], statsBySeason.get(s) ?? [], games))
 
   // Typical outcomes per injury type (types with enough cases to mean something).
   const byType = new Map<string, RawEpisode[]>()
-  for (const e of episodes) (byType.get(e.injury) ?? byType.set(e.injury, []).get(e.injury)!).push(e)
+  for (const e of episodes) if (SKILL.has(e.pos)) (byType.get(e.injury) ?? byType.set(e.injury, []).get(e.injury)!).push(e)
   const typical: Record<string, { all: InjuryTypical; out: InjuryTypical | null }> = {}
   for (const [type, list] of byType) {
     if (list.length < 15) continue
@@ -163,7 +158,21 @@ export function buildInjuryHistory(
       seasonEnding: e.seasonEnding,
     })
   }
-  for (const list of Object.values(history)) list.sort((a, b) => b.season - a.season || b.week - a.week)
+  // Everyone else on this week's report, by name + position.
+  const others = new Set(injuredNow.map((p) => nameKey(p.name, p.pos)).filter((k) => !wanted.has(k)))
+  const byName: Record<string, InjuryEpisode[]> = {}
+  for (const e of episodes) {
+    if (!others.has(e.key)) continue
+    ;(byName[e.key] ??= []).push({
+      season: e.season,
+      week: e.week,
+      injury: e.injury,
+      status: e.status,
+      missed: e.missed,
+      seasonEnding: e.seasonEnding,
+    })
+  }
+  for (const list of [...Object.values(history), ...Object.values(byName)]) list.sort((a, b) => b.season - a.season || b.week - a.week)
 
-  return { seasons: [seasons[0], seasons.at(-1)!], typical, players: history }
+  return { seasons: [seasons[0], seasons.at(-1)!], typical, players: history, byName }
 }
