@@ -57,3 +57,6 @@ This is an independent, noncommercial portfolio project, not affiliated with the
 - [x] Pick'em tab: spreads, moneylines, favorites, matchup notes, injuries
 - [x] NFL Facts tab: quick facts, sortable team & position leader tables (QB/RB/WR/TE/defense/kickers)
 - [ ] Shareable predictions (URL state)
+- [ ] Before launch: scheduled GitHub Actions data refresh + rebuild/redeploy (stop committing generated JSON)
+- [ ] Before launch: free static hosting (Netlify / Cloudflare Pages / Vercel), linked from charlesbobyrne.com Hobbies tab
+- [ ] Before launch: offseason handling (new schedule out, stats files not yet published)
