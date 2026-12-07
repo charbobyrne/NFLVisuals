@@ -12,6 +12,7 @@ import { useLocalStorage } from '../lib/useLocalStorage'
 import { useMediaQuery } from '../lib/useMediaQuery'
 import type { Conference, Game, GamePicks, SeasonData, Team } from '../types'
 import { sourcesDisagree } from '../lib/lineCheck'
+import { isHighlights, matchScoringVideos } from '../lib/playVideos'
 import { CoachesMindBox, CoachesMindFull } from './CoachesMind'
 import { LineDisagreement } from './LineCheck'
 import { TeamChip } from './TeamChip'
@@ -274,10 +275,19 @@ function Leaders({ s, game }: { s: GameSummary; game: LiveGame }) {
 
 const PERIOD = (p: number) => (p <= 4 ? `Q${p}` : p === 5 ? 'OT' : `${p - 4}OT`)
 
+const clipLen = (secs: number) => (secs ? `${Math.floor(secs / 60)}:${String(Math.round(secs % 60)).padStart(2, '0')}` : '')
+
 function Scoring({ s }: { s: GameSummary }) {
+  const clips = useMemo(() => matchScoringVideos(s.scoring, s.videos), [s.scoring, s.videos])
+  const highlights = s.videos.find(isHighlights)
   if (!s.scoring.length) return <div className="muted small">No scoring yet.</div>
   return (
     <div className="gd-scoring">
+      {highlights && (
+        <a className="gd-clip gd-clip-all" href={highlights.url} target="_blank" rel="noopener noreferrer">
+          ▶ Game highlights <span className="muted">{clipLen(highlights.duration)} · ESPN</span>
+        </a>
+      )}
       {s.scoring.map((p, i) => (
         <div key={i} className="gd-score-play">
           <TeamLogo team={p.team} size={18} />
@@ -285,12 +295,20 @@ function Scoring({ s }: { s: GameSummary }) {
           <span className="muted small gd-score-when">
             {PERIOD(p.period)} {p.clock}
           </span>
-          <span className="gd-score-text">{p.text}</span>
+          <span className="gd-score-text">
+            {p.text}
+            {clips[i] && (
+              <a className="gd-clip" href={clips[i]!.url} target="_blank" rel="noopener noreferrer" title={clips[i]!.headline}>
+                ▶ Video {clipLen(clips[i]!.duration)}
+              </a>
+            )}
+          </span>
           <span className="gd-score-tally">
             {p.away}–{p.home}
           </span>
         </div>
       ))}
+      {s.videos.length > 0 && <div className="muted small gd-clip-note">Videos open on ESPN.com when a clip of the play is available.</div>}
     </div>
   )
 }

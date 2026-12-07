@@ -176,6 +176,15 @@ export interface ScoringPlay {
   home: number
 }
 
+/** An ESPN highlight clip attached to a game. */
+export interface GameVideo {
+  id: string
+  headline: string
+  duration: number // seconds
+  url: string // espn.com clip page
+  published: string // ISO
+}
+
 export interface Play {
   id: string
   text: string
@@ -239,6 +248,7 @@ export interface GameSummary {
   box: { away: BoxTable[]; home: BoxTable[] }
   line: string | null
   overUnder: number | null
+  videos: GameVideo[]
 }
 
 const clockSecs = (c: string | undefined) => {
@@ -354,6 +364,15 @@ export function parseSummary(j: Json): GameSummary {
       away: num(s.awayScore),
       home: num(s.homeScore),
     })),
+    videos: (j.videos ?? [])
+      .filter((v: Json) => v?.links?.web?.href && v.headline)
+      .map((v: Json) => ({
+        id: String(v.id),
+        headline: String(v.headline),
+        duration: num(v.duration),
+        url: String(v.links.web.href),
+        published: String(v.originalPublishDate ?? v.lastModified ?? ''),
+      })),
     drives: (j.drives?.previous ?? []).map(drive),
     currentDrive: j.drives?.current ? drive(j.drives.current) : null,
     winProb,
