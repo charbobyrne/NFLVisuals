@@ -30,6 +30,11 @@ h2 { font-size: 1.15rem; }
 .app-header { display: flex; align-items: baseline; gap: 1rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .app-header h1 { margin: 0; font-size: 1.8rem; }
 .subtitle { color: var(--muted); margin: 0; flex: 1; }
+.home-link {
+  align-self: center; font-size: 0.8rem; font-weight: 600; color: var(--text-h); text-decoration: none; white-space: nowrap;
+  padding: 0.3rem 0.75rem; border: 1px solid var(--border); border-radius: 999px; background: var(--panel-2);
+}
+@media (hover: hover) { .home-link:hover { border-color: var(--accent); color: #bfd6ff; } }
 .picks-chip {
   display: flex; align-items: center; gap: 0.6rem; font-size: 0.85rem;
   background: rgba(59, 130, 246, 0.15); border: 1px solid rgba(59, 130, 246, 0.4);
@@ -488,6 +493,12 @@ table.st { width: 100%; border-collapse: collapse; font-size: 0.85rem; font-vari
 .gd-wpbar span { height: 100%; }
 .gd-main { min-width: 0; }
 .gd-back { display: none; }
+.gd-float-back {
+  position: fixed; z-index: 40; right: max(1rem, env(safe-area-inset-right)); bottom: max(1rem, env(safe-area-inset-bottom));
+  padding: 0.7rem 1.1rem; border-radius: 999px; font-weight: 700; font-size: 0.9rem;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5); animation: float-in 0.2s ease-out;
+}
+@keyframes float-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
 .gd-hero { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; background: linear-gradient(90deg, color-mix(in srgb, var(--away) 22%, var(--panel)), var(--panel) 40%, var(--panel) 60%, color-mix(in srgb, var(--home) 22%, var(--panel))); }
 .gd-hero-side { display: flex; align-items: center; gap: 0.8rem; }
 .gd-hero-side.right { justify-content: flex-end; text-align: right; }

@@ -15,6 +15,7 @@ import { applyPicks, computeStandings, formatWLT, isFinal, playoffSeeds } from '
 import { dayTimeCT } from '../lib/time'
 import { usePolling } from '../lib/usePolling'
 import { useLocalStorage } from '../lib/useLocalStorage'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import type { Conference, Game, GamePicks, SeasonData, Team } from '../types'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
@@ -55,6 +56,28 @@ function matchGame(games: Game[], g: LiveGame): Game | undefined {
 const ORDER: Record<LiveGame['state'], number> = { in: 0, pre: 1, post: 2 }
 
 // ---------- scoreboard list ----------
+
+const scrollToGames = () => document.querySelector('.gd-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+
+/** Phones/tablets (list stacked above the details): a floating button back up to the
+ *  game list, shown once the list has scrolled out of view. */
+function BackToGames() {
+  const stacked = useMediaQuery('(max-width: 1100px)')
+  const [show, setShow] = useState(false)
+  useEffect(() => {
+    const list = document.querySelector('.gd-list')
+    if (!stacked || !list) return
+    const io = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0))
+    io.observe(list)
+    return () => io.disconnect()
+  }, [stacked])
+  if (!stacked || !show) return null
+  return (
+    <button className="gd-float-back" onClick={scrollToGames}>
+      ↑ Back to games
+    </button>
+  )
+}
 
 function GameRow({ g, selected, pick, onClick }: { g: LiveGame; selected: boolean; pick?: string; onClick: () => void }) {
   const leader = g.home.score > g.away.score ? g.home.team : g.away.score > g.home.score ? g.away.team : null
@@ -696,10 +719,11 @@ export function GameDayView({ season }: { season: SeasonData }) {
                 ),
             )}
           </aside>
+          <BackToGames />
           <main className="gd-main">
             <button
               className="secondary gd-back"
-              onClick={() => document.querySelector('.gd-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+              onClick={scrollToGames}
             >
               ↑ All games
             </button>

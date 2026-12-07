@@ -142,6 +142,9 @@ function App() {
       <div className="app">
         <header className="app-header">
           <h1>NFL Visuals</h1>
+          <a className="home-link" href="https://charlesbobyrne.com">
+            ← Go Back to Charlesbobyrne.com
+          </a>
           <p className="subtitle">{season.season} playoff predictor &amp; season visualizer</p>
           {pickCount > 0 && (
             <div className="picks-chip">
