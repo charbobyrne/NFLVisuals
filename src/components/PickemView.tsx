@@ -1,18 +1,10 @@
 import { useState, type CSSProperties } from 'react'
 import { HISTORY, INJURIES } from '../data/context'
 import { TEAM_BY_ID } from '../data/teams'
-import {
-  favorite,
-  fiveYear,
-  formatML,
-  headToHead,
-  impliedProbs,
-  matchupNotes,
-  ordinal,
-  teamStats,
-} from '../lib/matchup'
+import { favorite, fiveYear, formatML, headToHead, impliedProbs, matchupNotes, ordinal, teamStats } from '../lib/matchup'
 import { formatWLT, isFinal, type Standings } from '../lib/standings'
 import { kickoffCT } from '../lib/time'
+import { useIsPhone } from '../lib/useMediaQuery'
 import { useLocalStorage } from '../lib/useLocalStorage'
 import type { Game, InjuryEntry } from '../types'
 import { TeamChip } from './TeamChip'
@@ -29,7 +21,6 @@ interface Props {
 type PickemPicks = Record<string, string> // game id -> team id
 
 const pctText = (p: number) => `${Math.round(p * 100)}%`
-
 
 function spreadText(g: Game) {
   if (g.spread == null) return 'No line'
@@ -91,7 +82,10 @@ function TeamSide({
   const ml = home ? game.homeMoneyline : game.awayMoneyline
   const final = isFinal(game)
   return (
-    <div className={`pk-side ${fav ? 'fav' : ''} ${picked ? 'picked' : ''} ${result ?? ''}`} style={{ '--team': team.color } as CSSProperties}>
+    <div
+      className={`pk-side ${fav ? 'fav' : ''} ${picked ? 'picked' : ''} ${result ?? ''}`}
+      style={{ '--team': team.color } as CSSProperties}
+    >
       {fav && <span className="fav-badge">FAVORED</span>}
       <div className="pk-team">
         <TeamLogo team={team} size={40} />
@@ -111,10 +105,18 @@ function TeamSide({
       </div>
       {s && (
         <div className="pk-ranks">
-          <span title={`${s.ydsPg} yds/g`}>Off <b>#{s.rank.offense}</b></span>
-          <span title={`${s.ppg} ppg`}>Pts <b>#{s.rank.scoring}</b></span>
-          <span title={`${s.ydsAllowedPg} yds/g allowed`}>Def <b>#{s.rank.defense}</b></span>
-          <span title={`${s.papg} ppg allowed`}>Pts D <b>#{s.rank.scoringDefense}</b></span>
+          <span title={`${s.ydsPg} yds/g`}>
+            Off <b>#{s.rank.offense}</b>
+          </span>
+          <span title={`${s.ppg} ppg`}>
+            Pts <b>#{s.rank.scoring}</b>
+          </span>
+          <span title={`${s.ydsAllowedPg} yds/g allowed`}>
+            Def <b>#{s.rank.defense}</b>
+          </span>
+          <span title={`${s.papg} ppg allowed`}>
+            Pts D <b>#{s.rank.scoringDefense}</b>
+          </span>
         </div>
       )}
       <button className={`pk-pick ${picked ? 'on' : ''}`} onClick={onPick} disabled={final}>
@@ -124,17 +126,7 @@ function TeamSide({
   )
 }
 
-function GameCard({
-  g,
-  standings,
-  pick,
-  onPick,
-}: {
-  g: Game
-  standings: Standings
-  pick?: string
-  onPick: (team: string | null) => void
-}) {
+function GameCard({ g, standings, pick, onPick }: { g: Game; standings: Standings; pick?: string; onPick: (team: string | null) => void }) {
   const fav = favorite(g)
   const probs = impliedProbs(g)
   const final = isFinal(g)
@@ -143,6 +135,10 @@ function GameCard({
   const notes = matchupNotes(g.away, g.home)
   const h2h = headToHead(g.away, g.home)
   const fy = { away: fiveYear(g.away), home: fiveYear(g.home) }
+  // Phones: the notes / history / injuries fold away so the pick buttons stay close together.
+  const phone = useIsPhone()
+  const [open, setOpen] = useState(false)
+  const showDetails = !phone || open
 
   return (
     <article className={`pk-card ${final ? 'final' : ''}`}>
@@ -181,67 +177,77 @@ function GameCard({
         })}
       </div>
 
-      <div className="pk-section">
-        <div className="round-title">Good to know</div>
-        <ul className="pk-notes">
-          {notes.map((n) => (
-            <li key={n}>{n}</li>
-          ))}
-          {(['away', 'home'] as const).map((side) => {
-            const id = side === 'home' ? g.home : g.away
-            const s = teamStats(id)
-            return (
-              s && (
-                <li key={side}>
-                  <b>{TEAM_BY_ID.get(id)?.name}</b>: {ordinal(s.rank.offense)} offense ({s.ydsPg} yds/g), {ordinal(s.rank.defense)}{' '}
-                  defense ({s.ydsAllowedPg} yds/g allowed), {s.turnoverDiff > 0 ? '+' : ''}
-                  {s.turnoverDiff} turnovers
-                </li>
-              )
-            )
-          })}
-        </ul>
-      </div>
+      {phone && (
+        <button className="secondary pk-more" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+          {open ? 'Hide matchup details ▴' : 'Matchup details: notes, history, injuries ▾'}
+        </button>
+      )}
 
-      <div className="pk-section pk-history">
-        <div className="round-title">History (last 5 seasons)</div>
-        <div className="pk-hist-grid">
-          {(['away', 'home'] as const).map((side) => {
-            const id = side === 'home' ? g.home : g.away
-            const f = fy[side]
-            return (
-              f && (
-                <div key={side}>
-                  <b>{id}</b> {f.w}-{f.l}
-                  {f.t ? `-${f.t}` : ''} · {f.playoffs} playoff trip{f.playoffs === 1 ? '' : 's'}
-                  {f.titles ? ` · ${f.titles} title${f.titles > 1 ? 's' : ''}` : ''} · best: {f.bestFinish}
-                </div>
-              )
-            )
-          })}
-          <div>
-            <b>Head-to-head:</b>{' '}
-            {h2h.aWins + h2h.bWins + h2h.ties === 0
-              ? `no meetings since ${HISTORY.seasons[0]}`
-              : `${g.away} ${h2h.aWins}-${h2h.bWins}${h2h.ties ? `-${h2h.ties}` : ''} vs ${g.home}`}
-            {h2h.last && ` · last: ${h2h.last.season}, ${g.away} ${h2h.last.aScore}-${h2h.last.bScore}`}
+      {showDetails && (
+        <>
+          <div className="pk-section">
+            <div className="round-title">Good to know</div>
+            <ul className="pk-notes">
+              {notes.map((n) => (
+                <li key={n}>{n}</li>
+              ))}
+              {(['away', 'home'] as const).map((side) => {
+                const id = side === 'home' ? g.home : g.away
+                const s = teamStats(id)
+                return (
+                  s && (
+                    <li key={side}>
+                      <b>{TEAM_BY_ID.get(id)?.name}</b>: {ordinal(s.rank.offense)} offense ({s.ydsPg} yds/g), {ordinal(s.rank.defense)}{' '}
+                      defense ({s.ydsAllowedPg} yds/g allowed), {s.turnoverDiff > 0 ? '+' : ''}
+                      {s.turnoverDiff} turnovers
+                    </li>
+                  )
+                )
+              })}
+            </ul>
           </div>
-        </div>
-      </div>
 
-      <div className="pk-section">
-        <div className="round-title">Injuries (Week {INJURIES.week} report)</div>
-        <div className="pk-inj-grid">
-          {[g.away, g.home].map((id) => (
-            <div key={id}>
-              <div className="pk-inj-team">
-                <TeamLogo team={id} size={16} /> {id}
+          <div className="pk-section pk-history">
+            <div className="round-title">History (last 5 seasons)</div>
+            <div className="pk-hist-grid">
+              {(['away', 'home'] as const).map((side) => {
+                const id = side === 'home' ? g.home : g.away
+                const f = fy[side]
+                return (
+                  f && (
+                    <div key={side}>
+                      <b>{id}</b> {f.w}-{f.l}
+                      {f.t ? `-${f.t}` : ''} · {f.playoffs} playoff trip{f.playoffs === 1 ? '' : 's'}
+                      {f.titles ? ` · ${f.titles} title${f.titles > 1 ? 's' : ''}` : ''} · best: {f.bestFinish}
+                    </div>
+                  )
+                )
+              })}
+              <div>
+                <b>Head-to-head:</b>{' '}
+                {h2h.aWins + h2h.bWins + h2h.ties === 0
+                  ? `no meetings since ${HISTORY.seasons[0]}`
+                  : `${g.away} ${h2h.aWins}-${h2h.bWins}${h2h.ties ? `-${h2h.ties}` : ''} vs ${g.home}`}
+                {h2h.last && ` · last: ${h2h.last.season}, ${g.away} ${h2h.last.aScore}-${h2h.last.bScore}`}
               </div>
-              <InjuryList team={id} />
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
+
+          <div className="pk-section">
+            <div className="round-title">Injuries (Week {INJURIES.week} report)</div>
+            <div className="pk-inj-grid">
+              {[g.away, g.home].map((id) => (
+                <div key={id}>
+                  <div className="pk-inj-team">
+                    <TeamLogo team={id} size={16} /> {id}
+                  </div>
+                  <InjuryList team={id} />
+                </div>
+              ))}
+            </div>
+          </div>
+        </>
+      )}
     </article>
   )
 }
@@ -300,7 +306,10 @@ export function PickemView({ season, games, standings, weeks, currentWeek }: Pro
             ›
           </button>
           <span className="pk-record">
-            Your pick’em record: <b>{right}-{wrong}</b>
+            Your pick’em record:{' '}
+            <b>
+              {right}-{wrong}
+            </b>
             {right + wrong > 0 && <span className="muted"> ({Math.round((right / (right + wrong)) * 100)}%)</span>}
           </span>
           <div className="btn-row" style={{ marginLeft: 'auto' }}>
@@ -311,9 +320,8 @@ export function PickemView({ season, games, standings, weeks, currentWeek }: Pro
           </div>
         </div>
         <p className="muted small">
-          Lines and moneylines from nflverse (consensus sportsbook odds). The favored team is highlighted; suggested
-          picks follow the betting favorite. Team ranks are this season’s yards per game (offense/defense) and points per
-          game.
+          Lines and moneylines from nflverse (consensus sportsbook odds). The favored team is highlighted; suggested picks follow the
+          betting favorite. Team ranks are this season’s yards per game (offense/defense) and points per game.
         </p>
       </section>
 

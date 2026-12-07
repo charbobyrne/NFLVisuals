@@ -2,8 +2,13 @@ import { useState, type DragEvent } from 'react'
 
 const TYPE = 'application/x-nfl-team'
 
-/** Props that make an element draggable as a team. */
+/** Touch screens (iPhone, iPad): no mouse to drag with, and a draggable element
+ *  turns a long press into a drag preview instead of a normal tap or scroll. */
+const TOUCH = typeof window !== 'undefined' && window.matchMedia('(hover: none) and (pointer: coarse)').matches
+
+/** Props that make an element draggable as a team (none on touch screens). */
 export function teamDragProps(teamId: string) {
+  if (TOUCH) return {}
   return {
     draggable: true,
     onDragStart: (e: DragEvent) => {

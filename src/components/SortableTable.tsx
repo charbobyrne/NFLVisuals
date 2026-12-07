@@ -62,7 +62,18 @@ export function SortableTable<T>({ rows, columns, rowKey, defaultSort, limit, se
         <div className="st-bar">
           {caption && <div className="st-caption">{caption}</div>}
           {searchText && (
-            <input className="st-search" placeholder="Search player or team" value={query} onChange={(e) => setQuery(e.target.value)} />
+            <input
+              className="st-search"
+              type="search"
+              enterKeyHint="search"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-label="Search player or team"
+              placeholder="Search player or team"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
           )}
         </div>
       )}

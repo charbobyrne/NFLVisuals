@@ -4,6 +4,7 @@ import { clinchMarker, type TeamClinch } from '../lib/clinching'
 import { useTeamDrop } from '../lib/dnd'
 import type { SimResult } from '../lib/simulate'
 import { formatWLT } from '../lib/standings'
+import { useIsPhone } from '../lib/useMediaQuery'
 import type { Conference, PlayoffSeed } from '../types'
 import type { SeedDrop } from './CompactBracket'
 import { TeamChip } from './TeamChip'
@@ -61,6 +62,7 @@ interface Props {
 export function PlayoffSidebar({ seeds, ranking, clinch, sim, onSeedDrop }: Props) {
   const [conf, setConf] = useState<Conference>('AFC')
   const [editing, setEditing] = useState(false)
+  const phone = useIsPhone()
   const inSeeds = new Set(seeds[conf].map((s) => s.standing.team.id))
   const hunt = ranking[conf].filter((s) => !inSeeds.has(s.standing.team.id))
   const marker = (id: string) => clinchMarker(clinch.get(id))
@@ -96,7 +98,7 @@ export function PlayoffSidebar({ seeds, ranking, clinch, sim, onSeedDrop }: Prop
           />
         ))}
       </div>
-      <div className="round-title hunt-title">In the hunt · drag up to add</div>
+      <div className="round-title hunt-title">In the hunt · {phone ? 'tap ✎ Edit seeds to add one' : 'drag up to add'}</div>
       <div className="ps-list hunt">
         {hunt.map((s) => (
           <Row key={s.standing.team.id} s={{ ...s, seed: s.seed }} marker={marker(s.standing.team.id)} odds={odds(s.standing.team.id)} />

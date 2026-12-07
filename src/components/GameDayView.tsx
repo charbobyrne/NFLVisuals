@@ -697,6 +697,12 @@ export function GameDayView({ season }: { season: SeasonData }) {
             )}
           </aside>
           <main className="gd-main">
+            <button
+              className="secondary gd-back"
+              onClick={() => document.querySelector('.gd-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            >
+              ↑ All games
+            </button>
             {current && <GameDetail key={current.id} game={current} pick={pickFor(current)} now={now} />}
             <IfScoresHold season={season} board={b} />
             <p className="muted small">

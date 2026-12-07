@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { playoffOdds, simulatePlayoffs, type BracketPicks, type PlayoffOdds } from '../lib/bracket'
 import type { TeamClinch } from '../lib/clinching'
 import type { Standings } from '../lib/standings'
+import { useIsPhone } from '../lib/useMediaQuery'
 import type { Conference, Game, PlayoffSeed } from '../types'
 import { CompactBracket, type SeedDrop } from './CompactBracket'
 import { DivisionGrid } from './DivisionGrid'
@@ -28,6 +29,7 @@ export function TodayPanel({ seeds, games, ratings, standings, clinch, customSee
   const [animating, setAnimating] = useState(false)
   const [odds, setOdds] = useState<PlayoffOdds[] | null>(null)
   const [view, setView] = useState<'divisions' | 'odds'>('divisions')
+  const phone = useIsPhone()
   const timers = useRef<number[]>([])
 
   const clearTimers = () => {
@@ -87,7 +89,11 @@ export function TodayPanel({ seeds, games, ratings, standings, clinch, customSee
           )}
         </div>
       </div>
-      <p className="today-hint muted small">Drag any team onto a seed to put it in the playoffs.</p>
+      <p className="today-hint muted small">
+        {phone
+          ? 'Change seeds with ✎ Edit seeds in the Playoff Picture, or open the Interactive Bracket tab to pick every game.'
+          : 'Drag any team onto a seed to put it in the playoffs.'}
+      </p>
 
       <CompactBracket seeds={seeds} games={games} picks={shown} onSeedDrop={onSeedDrop} />
 

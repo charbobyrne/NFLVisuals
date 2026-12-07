@@ -2,11 +2,11 @@ import { useMemo, useState } from 'react'
 import { FANTASY } from '../data/context'
 import { CATEGORY_INFO, categorize, fetchNews, isTopPlays, summarize, type NewsCategory, type NewsItem } from '../lib/espnNews'
 import { dateCT, timeCT } from '../lib/time'
+import { useIsPhone } from '../lib/useMediaQuery'
 import { usePolling } from '../lib/usePolling'
 import { TeamLogo } from './TeamLogo'
 
 const ORDER: NewsCategory[] = ['injuries', 'performances', 'recaps', 'plays', 'fantasy', 'league']
-const SHOW = 6
 const REFRESH_MS = 10 * 60_000
 
 const KIND_LABEL: Record<string, string> = { Media: 'Video', Recap: 'Recap', HeadlineNews: 'News', Story: 'Story' }
@@ -51,6 +51,7 @@ export function NewsRoundup() {
   const items = live.data ?? FANTASY.news
   const [cat, setCat] = useState<NewsCategory>('injuries')
   const [all, setAll] = useState(false)
+  const SHOW = useIsPhone() ? 3 : 6
 
   const groups = useMemo(() => {
     const g = Object.fromEntries(ORDER.map((c) => [c, [] as NewsItem[]])) as Record<NewsCategory, NewsItem[]>

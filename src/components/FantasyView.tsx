@@ -3,6 +3,7 @@ import { FANTASY, INJURIES } from '../data/context'
 import { TEAM_BY_ID, TEAMS } from '../data/teams'
 import { fiveYear, headToHead, lastSeasonStats, ordinal, teamStats } from '../lib/matchup'
 import { isFinal } from '../lib/standings'
+import { useIsPhone } from '../lib/useMediaQuery'
 import type { FantasyPlayer, FantasyPos, Game } from '../types'
 import { NewsRoundup } from './NewsRoundup'
 import { TeamChip } from './TeamChip'
@@ -201,6 +202,7 @@ export function FantasyView({ games }: Props) {
     return base.sort((a, b) => (b.proj ?? -1) - (a.proj ?? -1))
   }, [weekGames, week])
 
+  const phone = useIsPhone()
   const q = query.trim().toLowerCase()
   const shown = rows.filter((r) => (pos === 'ALL' || r.p.pos === pos) && (!q || r.p.name.toLowerCase().includes(q) || r.p.team.toLowerCase() === q))
   const injuryWatch = rows.filter((r) => r.p.injury && r.p.rostered >= 50 && r.opp).slice(0, 12)
@@ -226,7 +228,13 @@ export function FantasyView({ games }: Props) {
             </div>
             <input
               className="ff-search"
-              placeholder="Search player or team (e.g. KC)"
+              type="search"
+              enterKeyHint="search"
+              autoCorrect="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-label="Search players"
+              placeholder={phone ? 'Search player or team' : 'Search player or team (e.g. KC)'}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
@@ -270,6 +278,9 @@ export function FantasyView({ games }: Props) {
                             </div>
                             <div className="muted small">
                               {r.p.pos} · {r.p.team}
+                              <span className="ff-phone-only">
+                                {r.avg != null && ` · avg ${r.avg.toFixed(1)}`} · {r.p.rostered.toFixed(0)}% rostered
+                              </span>
                             </div>
                           </div>
                         </div>
@@ -311,7 +322,7 @@ export function FantasyView({ games }: Props) {
           </table>
           <p className="muted small">
             Verdicts use ESPN’s projected points: START = top-{TIERS.RB[0]} RB/WR or top-12 QB/TE/K/DST this week; FLEX /
-            STREAM = next tier; Doubtful/Out/IR players are OUT; PLAYED = this week’s game is already final. Click a player for the analyst’s news &amp; matchup write-up.
+            STREAM = next tier; Doubtful/Out/IR players are OUT; PLAYED = this week’s game is already final. Tap or click a player for the analyst’s news &amp; matchup write-up.
           </p>
         </section>
       </div>
