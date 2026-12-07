@@ -1,14 +1,18 @@
-import { Fragment, type ReactNode } from 'react'
-import { CONFERENCES, TEAM_BY_ID } from '../data/teams'
-import { GOAL_LABEL, rankedClinch, type ClinchPath, type Goal, type Status, type TeamClinch } from '../lib/clinching'
+import { Fragment, useMemo, useState, type ReactNode } from 'react'
+import { CONFERENCES, TEAM_BY_ID, TEAMS } from '../data/teams'
+import { computeClinching, GOAL_LABEL, rankedClinch, type ClinchPath, type Goal, type Status, type TeamClinch } from '../lib/clinching'
+import { homeWinProb } from '../lib/ratings'
 import type { SimResult, TeamOdds } from '../lib/simulate'
-import { formatWLT, type Standings } from '../lib/standings'
+import { applyPicks, computeStandings, formatWLT, isFinal, type Standings } from '../lib/standings'
+import type { Game, GamePicks } from '../types'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
 interface Props {
   standings: Standings
   clinch: Map<string, TeamClinch>
+  games: Game[] // real results + the user's picks
+  ratings: Map<string, number>
   week: number
   pickCount: number
   sim: SimResult | null
@@ -143,28 +147,181 @@ function Spoilers({ clinch }: { clinch: Map<string, TeamClinch> }) {
   )
 }
 
-export function ClinchingView({ standings, clinch, week, pickCount, sim, simRunning }: Props) {
+// ---------- "if the favorites win" ----------
+
+const LAST_REG_WEEK = 18
+
+/** Picks for every unplayed game of `week`: the favorite (Vegas line, else ratings) wins. */
+function favoritePicks(games: Game[], week: number, ratings: Map<string, number>): GamePicks {
+  const picks: GamePicks = {}
+  for (const g of games) {
+    if (g.gameType !== 'REG' || g.week !== week || isFinal(g)) continue
+    picks[g.id] = homeWinProb(g, ratings) >= 0.5 ? 'home' : 'away'
+  }
+  return picks
+}
+
+interface Snapshot {
+  games: Game[]
+  standings: Standings
+  clinch: Map<string, TeamClinch>
+  week: number
+}
+
+/** Play out `week` with the favorites winning and recompute clinching for the following week. */
+function afterFavorites(games: Game[], week: number, ratings: Map<string, number>): Snapshot & { winners: string[] } {
+  const picks = favoritePicks(games, week, ratings)
+  const next = applyPicks(games, picks)
+  const standings = computeStandings(TEAMS, next)
+  const winners = Object.entries(picks).map(([id, side]) => {
+    const g = games.find((x) => x.id === id)!
+    return side === 'home' ? g.home : g.away
+  })
+  return { games: next, standings, clinch: computeClinching(standings, next, week + 1), week: week + 1, winners }
+}
+
+const OUTCOMES: { key: string; label: string; test: (b: TeamClinch, a: TeamClinch) => boolean; tone: 'good' | 'bad' }[] = [
+  {
+    key: 'topSeed',
+    label: 'Clinch the #1 seed',
+    test: (b, a) => b.status.topSeed !== 'clinched' && a.status.topSeed === 'clinched',
+    tone: 'good',
+  },
+  {
+    key: 'division',
+    label: 'Clinch the division',
+    test: (b, a) => b.status.division !== 'clinched' && a.status.division === 'clinched',
+    tone: 'good',
+  },
+  {
+    key: 'playoffs',
+    label: 'Clinch a playoff spot',
+    test: (b, a) => b.status.playoffs !== 'clinched' && a.status.playoffs === 'clinched',
+    tone: 'good',
+  },
+  {
+    key: 'out',
+    label: 'Eliminated from the playoffs',
+    test: (b, a) => b.status.playoffs !== 'eliminated' && a.status.playoffs === 'eliminated',
+    tone: 'bad',
+  },
+  {
+    key: 'divOut',
+    label: 'Out of the division race',
+    test: (b, a) => b.status.division === 'alive' && a.status.division === 'eliminated' && a.status.playoffs !== 'eliminated',
+    tone: 'bad',
+  },
+]
+
+function FavoritesOutcome({
+  before,
+  after,
+  week,
+  winners,
+}: {
+  before: Map<string, TeamClinch>
+  after: Map<string, TeamClinch>
+  week: number
+  winners: string[]
+}) {
+  const rows = OUTCOMES.map((o) => ({
+    ...o,
+    teams: [...before.values()].filter((b) => o.test(b, after.get(b.standing.team.id)!)).map((b) => b.standing.team.id),
+  })).filter((r) => r.teams.length)
+  return (
+    <section className="panel fav-outcome">
+      <h2>If the favorites win Week {week}</h2>
+      {winners.length === 0 ? (
+        <p className="muted small">Every Week {week} game already has a result or one of your picks.</p>
+      ) : (
+        <>
+          <div className="fav-winners">
+            <span className="round-title">Favorites</span>
+            {winners.map((id) => (
+              <TeamLogo key={id} team={id} size={22} />
+            ))}
+          </div>
+          {rows.length ? (
+            <div className="fav-rows">
+              {rows.map((r) => (
+                <div key={r.key} className={`fav-row ${r.tone}`}>
+                  <span className="fav-label">{r.label}</span>
+                  <span className="fav-teams">
+                    {r.teams.map((id) => (
+                      <TeamChip key={id} teamId={id} label="name" size={18} />
+                    ))}
+                  </span>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="muted small">Nobody clinches anything or is eliminated, even if every favorite wins.</p>
+          )}
+        </>
+      )}
+      <p className="muted small fav-note">
+        Favorites come from the Vegas line, or team ratings when there's no line yet. Your own game picks are kept.
+      </p>
+    </section>
+  )
+}
+
+export function ClinchingView({ standings, clinch, games, ratings, week, pickCount, sim, simRunning }: Props) {
+  const [view, setView] = useState<'this' | 'next'>('this')
+  const hasNext = week < LAST_REG_WEEK
+  const showNext = view === 'next' && hasNext
+
+  // Next week = this week played out with the favorites winning.
+  const next = useMemo(() => (hasNext ? afterFavorites(games, week, ratings) : null), [games, week, ratings, hasNext])
+  // What changes if the favorites also win the week being shown.
+  const shown: Snapshot = showNext && next ? next : { games, standings, clinch, week }
+  const outcome = useMemo(
+    () => (shown.week <= LAST_REG_WEEK ? afterFavorites(shown.games, shown.week, ratings) : null),
+    [shown.games, shown.week, ratings],
+  )
+  const simCols = !showNext // the simulation reflects the real current week only
+  const cols = simCols ? 11 : 8
+
   return (
     <>
+      <div className="seg clinch-week-toggle">
+        <button className={!showNext ? 'on' : ''} onClick={() => setView('this')}>
+          This week · Wk {week}
+        </button>
+        <button className={showNext ? 'on' : ''} onClick={() => setView('next')} disabled={!hasNext}>
+          Next week · Wk {week + 1}
+        </button>
+      </div>
+
+      {showNext && (
+        <p className="clinch-next-note">
+          Showing Week {week + 1} as if <b>the favorite wins every remaining Week {week} game</b>
+          {pickCount ? ' (your own picks are kept)' : ''}. Pick games on the Standings &amp; Picks tab to change it.
+        </p>
+      )}
+
+      {outcome && <FavoritesOutcome before={shown.clinch} after={outcome.clinch} week={shown.week} winners={outcome.winners} />}
+
       <section className="panel intro">
-        <h2>Clinching scenarios: Week {week}</h2>
+        <h2>Clinching scenarios: Week {shown.week}</h2>
         <p>
-          Based on real results{pickCount ? ` plus your ${pickCount} game pick${pickCount === 1 ? '' : 's'}` : ''}. Pick
-          games on the main tab to move forward a week and see what changes.
+          Based on real results{pickCount ? ` plus your ${pickCount} game pick${pickCount === 1 ? '' : 's'}` : ''}
+          {view === 'next' && hasNext ? `, with the favorites winning Week ${week}` : ''}. Pick games on the main tab to move forward a week
+          and see what changes.
         </p>
         <p className="muted small">
-          Math is conservative: a team only shows as clinched when no combination of results can catch it, even if every
-          tiebreaker went against it, so the NFL may announce some clinches a week earlier. Ties aren't considered in
-          scenarios. Magic # = team wins + division-rival losses needed to lock the division.
+          Math is conservative: a team only shows as clinched when no combination of results can catch it, even if every tiebreaker went
+          against it, so the NFL may announce some clinches a week earlier. Ties aren't considered in scenarios. Magic # = team wins +
+          division-rival losses needed to lock the division.
         </p>
         <p className="muted small">
-          <strong>Predictions</strong> come from simulating the rest of the season {sim ? sim.n.toLocaleString() : '1,000'}{' '}
-          times (Vegas lines where available, otherwise point-differential ratings).{' '}
+          <strong>Predictions</strong> come from simulating the rest of the season {sim ? sim.n.toLocaleString() : '1,000'} times (Vegas
+          lines where available, otherwise point-differential ratings).{' '}
           {simRunning ? <em>Simulating…</em> : sim ? null : <em>Starting simulation…</em>}
         </p>
       </section>
 
-      <Spoilers clinch={clinch} />
+      <Spoilers clinch={shown.clinch} />
 
       {CONFERENCES.map((conf) => (
         <section key={conf} className="panel">
@@ -178,15 +335,19 @@ export function ClinchingView({ standings, clinch, week, pickCount, sim, simRunn
                 <th>Division</th>
                 <th>Playoffs</th>
                 <th title="Wins + division-rival losses needed to clinch the division">Magic #</th>
-                <th title="Simulated chance to make the playoffs">Playoff odds</th>
-                <th title="Simulated chance of having clinched by the end of this week">Clinched by Wk {week}</th>
-                <th title="Simulated chance of having clinched by the end of next week">Clinched by Wk {week + 1}</th>
-                <th>Week {week} scenarios</th>
+                {simCols && (
+                  <>
+                    <th title="Simulated chance to make the playoffs">Playoff odds</th>
+                    <th title="Simulated chance of having clinched by the end of this week">Clinched by Wk {week}</th>
+                    <th title="Simulated chance of having clinched by the end of next week">Clinched by Wk {week + 1}</th>
+                  </>
+                )}
+                <th>Week {shown.week} scenarios</th>
                 <th>Blockers</th>
               </tr>
             </thead>
             <tbody>
-              {rankedClinch(standings, clinch, conf).map(({ seed, clinch: c }) => (
+              {rankedClinch(shown.standings, shown.clinch, conf).map(({ seed, clinch: c }) => (
                 <Fragment key={c.standing.team.id}>
                   <tr className={seed.seed <= 7 ? 'in-playoffs' : ''}>
                     <td className="seed-num">{seed.seed}</td>
@@ -196,19 +357,37 @@ export function ClinchingView({ standings, clinch, week, pickCount, sim, simRunn
                         <span className="muted small">{formatWLT(c.standing.record)}</span>
                       </div>
                     </td>
-                    <td><StatusPill status={c.status.topSeed} /></td>
-                    <td><StatusPill status={c.status.division} /></td>
-                    <td><StatusPill status={c.status.playoffs} /></td>
+                    <td>
+                      <StatusPill status={c.status.topSeed} />
+                    </td>
+                    <td>
+                      <StatusPill status={c.status.division} />
+                    </td>
+                    <td>
+                      <StatusPill status={c.status.playoffs} />
+                    </td>
                     <td className="magic">{c.divisionMagic ?? '—'}</td>
-                    <td>{sim ? <OddsBar p={sim.odds[c.standing.team.id].playoffs} /> : <span className="muted">…</span>}</td>
-                    <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={0} /></td>
-                    <td><ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={1} /></td>
-                    <td><Scenarios c={c} /></td>
-                    <td><Blockers c={c} /></td>
+                    {simCols && (
+                      <>
+                        <td>{sim ? <OddsBar p={sim.odds[c.standing.team.id].playoffs} /> : <span className="muted">…</span>}</td>
+                        <td>
+                          <ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={0} />
+                        </td>
+                        <td>
+                          <ClinchChance c={c} o={sim?.odds[c.standing.team.id]} k={1} />
+                        </td>
+                      </>
+                    )}
+                    <td>
+                      <Scenarios c={c} />
+                    </td>
+                    <td>
+                      <Blockers c={c} />
+                    </td>
                   </tr>
                   {seed.seed === 7 && (
                     <tr className="playoff-line" aria-hidden="true">
-                      <td colSpan={11}>
+                      <td colSpan={cols}>
                         <span>Playoff line</span>
                       </td>
                     </tr>

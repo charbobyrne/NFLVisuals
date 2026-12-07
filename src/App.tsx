@@ -200,6 +200,8 @@ function App() {
             <ClinchingView
               standings={standings}
               clinch={clinch}
+              games={games}
+              ratings={ratings}
               week={clinchWeek}
               pickCount={pickCount}
               sim={sim}
