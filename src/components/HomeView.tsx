@@ -20,6 +20,13 @@ import { DivisionGrid } from './DivisionGrid'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
+/** Which game to open in the target tab. */
+export interface HomeFocus {
+  gameId?: string // nflverse id (Pick'em)
+  week?: number
+  espnId?: string // ESPN event id (Game Day)
+}
+
 export type HomeLink = 'gameday' | 'fantasy' | 'pickem' | 'facts' | 'clinching' | 'bracket'
 
 interface Props {
@@ -30,7 +37,7 @@ interface Props {
   standings: Standings
   clinch: Map<string, TeamClinch>
   seeds: Record<Conference, PlayoffSeed[]>
-  go: (tab: HomeLink) => void
+  go: (tab: HomeLink, focus?: HomeFocus) => void
 }
 
 /** Panel with a title and a "see more" link into the full tab. */
@@ -177,7 +184,12 @@ function GameCard({
       )}
       <div className="hg-foot">
         <Conditions g={g} live={live} final={final} />
-        <button className="link-btn hg-go" onClick={() => go(inProgress || (final && current) ? 'gameday' : 'pickem')}>
+        <button
+          className="link-btn hg-go"
+          onClick={() =>
+            inProgress || (final && current) ? go('gameday', { espnId: live?.id }) : go('pickem', { gameId: g.id, week: g.week })
+          }
+        >
           {inProgress ? 'Watch live ›' : final && current ? 'Box score ›' : 'Matchup ›'}
         </button>
       </div>
@@ -234,7 +246,8 @@ function WeekGames({
       )}
       <div className="hg-note muted small">
         {byes.length > 0 && <>Bye: {byes.join(', ')} · </>}
-        <span className="gp-fav">FAV</span> = betting favorite · % = win chance implied by the moneyline · ⚠️ Upset = the underdog won · times in Central
+        <span className="gp-fav">FAV</span> = betting favorite · % = win chance implied by the moneyline · ⚠️ Upset = the underdog won ·
+        times in Central
         {espn.error && ' · live scores and weather unavailable right now'}
       </div>
     </>

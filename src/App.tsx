@@ -4,7 +4,7 @@ import { ClinchingView } from './components/ClinchingView'
 import { FactsView } from './components/FactsView'
 import { FantasyView } from './components/FantasyView'
 import { GameDayView } from './components/GameDayView'
-import { HomeView } from './components/HomeView'
+import { HomeView, type HomeFocus } from './components/HomeView'
 import { InteractiveBracket } from './components/InteractiveBracket'
 import { GamePicker } from './components/GamePicker'
 import { PickemView } from './components/PickemView'
@@ -78,6 +78,8 @@ function App() {
   const realWeek = currentWeek(season.games)
   const [pickerWeek, setPickerWeek] = useState(realWeek)
   const [openTeam, setOpenTeam] = useState<string | null>(null)
+  // A game picked on Home, opened when its tab mounts.
+  const [focus, setFocus] = useState<HomeFocus | null>(null)
   const closeTeam = useCallback(() => setOpenTeam(null), [])
   const weeks = useMemo(() => regularSeasonWeeks(season.games), [season])
 
@@ -154,7 +156,14 @@ function App() {
 
         <nav className="tabs">
           {TABS.map((t) => (
-            <button key={t.id} className={`tab ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
+            <button
+              key={t.id}
+              className={`tab ${tab === t.id ? 'active' : ''}`}
+              onClick={() => {
+                setFocus(null)
+                setTab(t.id)
+              }}
+            >
               {t.label}
             </button>
           ))}
@@ -170,7 +179,8 @@ function App() {
               standings={realStandings}
               clinch={realClinch}
               seeds={realSeeds}
-              go={(t) => {
+              go={(t, f) => {
+                setFocus(f ?? null)
                 setTab(t)
                 window.scrollTo({ top: 0 })
               }}
@@ -223,9 +233,17 @@ function App() {
           )}
           {tab === 'fantasy' && <FantasyView games={season.games} />}
           {tab === 'facts' && <FactsView games={season.games} />}
-          {tab === 'gameday' && <GameDayView season={season} />}
+          {tab === 'gameday' && <GameDayView season={season} initialGame={focus?.espnId} />}
           {tab === 'pickem' && (
-            <PickemView season={season.season} games={season.games} standings={realStandings} weeks={weeks} currentWeek={realWeek} />
+            <PickemView
+              season={season.season}
+              focusGame={focus?.gameId}
+              focusWeek={focus?.week}
+              games={season.games}
+              standings={realStandings}
+              weeks={weeks}
+              currentWeek={realWeek}
+            />
           )}
           {tab === 'about' && <AboutPage />}
         </main>

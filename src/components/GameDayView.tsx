@@ -1,15 +1,7 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { INJURIES } from '../data/context'
 import { TEAM_BY_ID, TEAMS } from '../data/teams'
-import {
-  fetchScoreboard,
-  fetchSummary,
-  type BoxTable,
-  type Drive,
-  type GameSummary,
-  type LiveGame,
-  type Scoreboard,
-} from '../lib/espnLive'
+import { fetchScoreboard, fetchSummary, type BoxTable, type Drive, type GameSummary, type LiveGame, type Scoreboard } from '../lib/espnLive'
 import { matchupNotes, profileLine } from '../lib/matchup'
 import { applyPicks, computeStandings, formatWLT, isFinal, playoffSeeds } from '../lib/standings'
 import { dayTimeCT } from '../lib/time'
@@ -82,7 +74,17 @@ function BackToGames() {
 function GameRow({ g, selected, pick, onClick }: { g: LiveGame; selected: boolean; pick?: string; onClick: () => void }) {
   const leader = g.home.score > g.away.score ? g.home.team : g.away.score > g.home.score ? g.away.team : null
   const pickStatus =
-    pick && g.state !== 'pre' ? (leader === pick ? (g.state === 'post' ? 'won' : 'winning') : leader ? (g.state === 'post' ? 'lost' : 'losing') : 'tied') : null
+    pick && g.state !== 'pre'
+      ? leader === pick
+        ? g.state === 'post'
+          ? 'won'
+          : 'winning'
+        : leader
+          ? g.state === 'post'
+            ? 'lost'
+            : 'losing'
+          : 'tied'
+      : null
   return (
     <button className={`gd-row ${g.state} ${selected ? 'sel' : ''} ${g.isRedZone ? 'redzone' : ''}`} onClick={onClick}>
       <div className="gd-row-teams">
@@ -91,7 +93,11 @@ function GameRow({ g, selected, pick, onClick }: { g: LiveGame; selected: boolea
             <TeamLogo team={s.team} size={22} />
             <span className="gd-abbr">{s.team}</span>
             {g.possession === s.team && g.state === 'in' && <span className="gd-ball" title="Has the ball" />}
-            {pick === s.team && <span className={`gd-pick ${pickStatus ?? ''}`} title="Your Pick’em pick">✓</span>}
+            {pick === s.team && (
+              <span className={`gd-pick ${pickStatus ?? ''}`} title="Your Pick’em pick">
+                ✓
+              </span>
+            )}
             <span className="gd-rec muted">{s.record}</span>
             <span className="gd-score">{g.state === 'pre' ? '' : s.score}</span>
           </div>
@@ -377,11 +383,7 @@ function Pregame({ game }: { game: LiveGame }) {
               <TeamLogo team={id} size={16} /> {TEAM_BY_ID.get(id)?.name}
             </div>
             <div className="small">{profileLine(id)}</div>
-            {inj.length > 0 && (
-              <div className="small muted">
-                Out/doubtful: {inj.map((i) => `${i.name} (${i.pos})`).join(', ')}
-              </div>
-            )}
+            {inj.length > 0 && <div className="small muted">Out/doubtful: {inj.map((i) => `${i.name} (${i.pos})`).join(', ')}</div>}
           </div>
         )
       })}
@@ -419,7 +421,9 @@ function GameDetail({ game, pick, now }: { game: LiveGame; pick?: string; now: n
               {game.state === 'in' && game.away.timeouts != null && <Timeouts n={game.away.timeouts} />}
             </div>
           </div>
-          <span className={`gd-hero-score ${game.possession === game.away.team ? 'poss' : ''}`}>{game.state === 'pre' ? '' : game.away.score}</span>
+          <span className={`gd-hero-score ${game.possession === game.away.team ? 'poss' : ''}`}>
+            {game.state === 'pre' ? '' : game.away.score}
+          </span>
         </div>
         <div className="gd-hero-mid">
           <div className={game.state === 'in' ? 'live-text gd-hero-status' : 'gd-hero-status'}>
@@ -432,9 +436,7 @@ function GameDetail({ game, pick, now }: { game: LiveGame; pick?: string; now: n
               {game.isRedZone && <span className="tag rz">RED ZONE</span>}
             </div>
           )}
-          <div className="muted small">
-            {[game.broadcast, game.venue, game.weather].filter(Boolean).join(' · ')}
-          </div>
+          <div className="muted small">{[game.broadcast, game.venue, game.weather].filter(Boolean).join(' · ')}</div>
           {s?.line && (
             <div className="muted small">
               Line {s.line}
@@ -448,7 +450,9 @@ function GameDetail({ game, pick, now }: { game: LiveGame; pick?: string; now: n
           )}
         </div>
         <div className="gd-hero-side right">
-          <span className={`gd-hero-score ${game.possession === game.home.team ? 'poss' : ''}`}>{game.state === 'pre' ? '' : game.home.score}</span>
+          <span className={`gd-hero-score ${game.possession === game.home.team ? 'poss' : ''}`}>
+            {game.state === 'pre' ? '' : game.home.score}
+          </span>
           <div>
             <TeamChip teamId={game.home.team} label="name" size={0} className="gd-hero-name" />
             <div className="muted small">
@@ -543,7 +547,8 @@ function GameDetail({ game, pick, now }: { game: LiveGame; pick?: string; now: n
         </div>
       )}
       <div className="muted small gd-detail-foot">
-        Game details {game.state === 'in' ? `refresh every ${SUMMARY_LIVE_MS / 1000}s` : 'loaded'} · updated {agoText(summary.updatedAt, now)}
+        Game details {game.state === 'in' ? `refresh every ${SUMMARY_LIVE_MS / 1000}s` : 'loaded'} · updated{' '}
+        {agoText(summary.updatedAt, now)}
       </div>
     </div>
   )
@@ -579,7 +584,9 @@ function IfScoresHold({ season, board }: { season: SeasonData; board: Scoreboard
     }
     const out = (c: Conference) => {
       const after = new Set(playoffSeeds(then, c).map((s) => s.standing.team.id))
-      return playoffSeeds(now, c).filter((s) => !after.has(s.standing.team.id)).map((s) => s.standing.team.id)
+      return playoffSeeds(now, c)
+        .filter((s) => !after.has(s.standing.team.id))
+        .map((s) => s.standing.team.id)
     }
     return { AFC: conf('AFC'), NFC: conf('NFC'), outAFC: out('AFC'), outNFC: out('NFC'), games: Object.keys(picks).length }
   }, [season, board])
@@ -635,10 +642,10 @@ function scoreboardInterval(b: Scoreboard | null) {
   return soon ? 30_000 : 5 * 60_000
 }
 
-export function GameDayView({ season }: { season: SeasonData }) {
+export function GameDayView({ season, initialGame }: { season: SeasonData; initialGame?: string }) {
   const board = usePolling(fetchScoreboard, scoreboardInterval)
   const [picks] = useLocalStorage<Record<string, string>>(`nflv.pickem.${season.season}`, {})
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(initialGame ?? null)
   // On phones the game list sits above the details, so jump down to the game that was tapped.
   const pickGame = (id: string) => {
     setSelected(id)
@@ -646,6 +653,14 @@ export function GameDayView({ season }: { season: SeasonData }) {
       requestAnimationFrame(() => document.querySelector('.gd-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
     }
   }
+  // Opened from Home with a game: once the scoreboard loads, jump to that game's details.
+  const jumped = useRef(!initialGame)
+  const loaded = !!board.data
+  useEffect(() => {
+    if (jumped.current || !loaded) return
+    jumped.current = true
+    requestAnimationFrame(() => document.querySelector('.gd-main')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }, [loaded])
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000)
@@ -653,15 +668,13 @@ export function GameDayView({ season }: { season: SeasonData }) {
   }, [])
 
   const b = board.data
-  const games = useMemo(
-    () => [...(b?.games ?? [])].sort((x, y) => ORDER[x.state] - ORDER[y.state] || x.date.localeCompare(y.date)),
-    [b],
-  )
+  const games = useMemo(() => [...(b?.games ?? [])].sort((x, y) => ORDER[x.state] - ORDER[y.state] || x.date.localeCompare(y.date)), [b])
   const pickFor = (g: LiveGame) => {
     const ours = matchGame(season.games, g)
     return ours ? picks[ours.id] : undefined
   }
-  const current = games.find((g) => g.id === selected) ?? games.find((g) => g.state === 'in') ?? games.find((g) => g.state === 'pre') ?? games.at(-1)
+  const current =
+    games.find((g) => g.id === selected) ?? games.find((g) => g.state === 'in') ?? games.find((g) => g.state === 'pre') ?? games.at(-1)
   const live = games.filter((g) => g.state === 'in').length
   const groups: [string, LiveGame[]][] = [
     ['Live', games.filter((g) => g.state === 'in')],
@@ -721,10 +734,7 @@ export function GameDayView({ season }: { season: SeasonData }) {
           </aside>
           <BackToGames />
           <main className="gd-main">
-            <button
-              className="secondary gd-back"
-              onClick={scrollToGames}
-            >
+            <button className="secondary gd-back" onClick={scrollToGames}>
               ↑ All games
             </button>
             {current && <GameDetail key={current.id} game={current} pick={pickFor(current)} now={now} />}
@@ -738,4 +748,3 @@ export function GameDayView({ season }: { season: SeasonData }) {
     </div>
   )
 }
-

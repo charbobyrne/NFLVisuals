@@ -1,4 +1,4 @@
-import { useState, type CSSProperties } from 'react'
+import { useEffect, useState, type CSSProperties } from 'react'
 import { HISTORY, INJURIES } from '../data/context'
 import { TEAM_BY_ID } from '../data/teams'
 import { favorite, fiveYear, spreadText, formatML, headToHead, impliedProbs, matchupNotes, ordinal, teamStats } from '../lib/matchup'
@@ -16,6 +16,8 @@ interface Props {
   standings: Standings // real standings
   weeks: number[]
   currentWeek: number
+  focusGame?: string // game to scroll to (opened from Home)
+  focusWeek?: number
 }
 
 type PickemPicks = Record<string, string> // game id -> team id
@@ -123,7 +125,19 @@ function TeamSide({
   )
 }
 
-function GameCard({ g, standings, pick, onPick }: { g: Game; standings: Standings; pick?: string; onPick: (team: string | null) => void }) {
+function GameCard({
+  g,
+  focused,
+  standings,
+  pick,
+  onPick,
+}: {
+  g: Game
+  focused?: boolean
+  standings: Standings
+  pick?: string
+  onPick: (team: string | null) => void
+}) {
   const fav = favorite(g)
   const probs = impliedProbs(g)
   const final = isFinal(g)
@@ -138,7 +152,7 @@ function GameCard({ g, standings, pick, onPick }: { g: Game; standings: Standing
   const showDetails = !phone || open
 
   return (
-    <article className={`pk-card ${final ? 'final' : ''}`}>
+    <article id={`pk-${g.id}`} className={`pk-card ${final ? 'final' : ''} ${focused ? 'focused' : ''}`}>
       <header className="pk-head">
         <span>{kickoffCT(g)}</span>
         <span className="pk-lines">
@@ -249,8 +263,13 @@ function GameCard({ g, standings, pick, onPick }: { g: Game; standings: Standing
   )
 }
 
-export function PickemView({ season, games, standings, weeks, currentWeek }: Props) {
-  const [week, setWeek] = useState(currentWeek)
+export function PickemView({ season, games, standings, weeks, currentWeek, focusGame, focusWeek }: Props) {
+  const [week, setWeek] = useState(focusWeek ?? currentWeek)
+  // Opened from Home with a game: scroll to its card and highlight it.
+  useEffect(() => {
+    if (!focusGame) return
+    requestAnimationFrame(() => document.getElementById(`pk-${focusGame}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
+  }, [focusGame])
   const [picks, setPicks] = useLocalStorage<PickemPicks>(`nflv.pickem.${season}`, {})
   const weekGames = games
     .filter((g) => g.gameType === 'REG' && g.week === week)
@@ -324,7 +343,14 @@ export function PickemView({ season, games, standings, weeks, currentWeek }: Pro
 
       <div className="pk-grid">
         {weekGames.map((g) => (
-          <GameCard key={g.id} g={g} standings={standings} pick={picks[g.id]} onPick={(t) => setPick(g.id, t)} />
+          <GameCard
+            key={g.id}
+            g={g}
+            focused={g.id === focusGame}
+            standings={standings}
+            pick={picks[g.id]}
+            onPick={(t) => setPick(g.id, t)}
+          />
         ))}
       </div>
     </div>
