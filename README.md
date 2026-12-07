@@ -47,6 +47,10 @@ src/
 
 This is an independent, noncommercial portfolio project, not affiliated with the NFL or its teams. See the in-app About page for the full disclaimer.
 
+## References
+
+- [Pro Football Network: NFL Playoff Predictor](https://www.profootballnetwork.com/nfl-playoff-predictor): reference for the pick-the-games playoff predictor and bracket, and for cross-checking seeds and tiebreakers. No data is taken from it.
+
 ## Roadmap
 
 - [x] Live 2026 schedule + scores (nflverse) with last-updated banner

@@ -54,6 +54,16 @@ const SOURCES = [
   },
 ]
 
+/** Other tools consulted for ideas and for cross-checking results (no data is taken from them). */
+const REFERENCES = [
+  {
+    label: 'Playoff predictor & bracket simulator',
+    name: 'Pro Football Network: NFL Playoff Predictor',
+    href: 'https://www.profootballnetwork.com/nfl-playoff-predictor',
+    used: 'Reference for the pick-the-games playoff predictor and bracket; useful for cross-checking seeds and tiebreakers',
+  },
+]
+
 const FEATURES = [
   ['Standings & Picks', 'pick any game to see how the standings, playoff seeds and bracket change; randomize or simulate the “if the season ended today” bracket.'],
   ['Game Day', 'live scores, down & distance, last play, win probability, team stats, leaders, drives and box scores, plus the playoff picture if current scores hold.'],
@@ -103,6 +113,19 @@ export function AboutPage() {
               {s.name}
             </a>
             {s.used && <div className="muted small source-used">Used for: {s.used}</div>}
+          </li>
+        ))}
+      </ul>
+
+      <h3>References</h3>
+      <ul className="sources">
+        {REFERENCES.map((s) => (
+          <li key={s.href}>
+            <span className="muted">{s.label}:</span>{' '}
+            <a href={s.href} target="_blank" rel="noreferrer">
+              {s.name}
+            </a>
+            <div className="muted small source-used">{s.used}</div>
           </li>
         ))}
       </ul>
