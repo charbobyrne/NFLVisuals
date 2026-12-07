@@ -20,6 +20,7 @@ interface Props {
   weeks: number[]
   currentWeek: number
   focusGame?: string // game to scroll to (opened from Home)
+  onOpenGame?: (g: Game) => void // open a game in Game Day
   focusWeek?: number
 }
 
@@ -135,6 +136,7 @@ function GameCard({
   standings,
   pick,
   onPick,
+  onOpen,
 }: {
   g: Game
   espn?: LiveGame
@@ -142,6 +144,7 @@ function GameCard({
   standings: Standings
   pick?: string
   onPick: (team: string | null) => void
+  onOpen?: () => void
 }) {
   const fav = favorite(g)
   const probs = impliedProbs(g)
@@ -272,11 +275,16 @@ function GameCard({
           </div>
         </>
       )}
+      {onOpen && (
+        <button className="link-btn pk-open" onClick={onOpen}>
+          {final ? 'Box score, drives & highlights in Game Day ›' : 'Open in Game Day ›'}
+        </button>
+      )}
     </article>
   )
 }
 
-export function PickemView({ season, games, standings, weeks, currentWeek, focusGame, focusWeek }: Props) {
+export function PickemView({ season, games, standings, weeks, currentWeek, focusGame, focusWeek, onOpenGame }: Props) {
   const [week, setWeek] = useState(focusWeek ?? currentWeek)
   // Opened from Home with a game: scroll to its card and highlight it.
   useEffect(() => {
@@ -377,6 +385,7 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
             standings={standings}
             pick={picks[g.id]}
             onPick={(t) => setPick(g.id, t)}
+            onOpen={onOpenGame && (() => onOpenGame(g))}
           />
         ))}
       </div>

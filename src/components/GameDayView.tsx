@@ -589,8 +589,8 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
             <div className="round-title">Win probability</div>
             <WinProbChart data={s.winProb} game={game} />
           </section>
-          {/* Right under win probability on phones; full width below the first row on desktop. */}
-          <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />
+          {/* Live: right under win probability on phones, full width below the first row on desktop. Final: the last box. */}
+          {game.state === 'in' && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
           <section className="panel gd-drive-panel">
             <div className="round-title">{game.state === 'in' ? 'Current drive' : 'Final drive'}</div>
             {s.currentDrive && game.state === 'in' && (
@@ -621,6 +621,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
             <div className="round-title">Box score</div>
             <BoxScore s={s} game={game} />
           </section>
+          {game.state === 'post' && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
         </div>
       )}
       <div className="muted small gd-detail-foot">

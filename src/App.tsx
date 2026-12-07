@@ -82,12 +82,15 @@ function App() {
   const [focus, setFocus] = useState<HomeFocus | null>(null)
   const closeTeam = useCallback(() => setOpenTeam(null), [])
   // A finished game picked from a team's schedule: open it in Game Day.
-  const openGame = useCallback((g: Game) => {
-    setOpenTeam(null)
-    setFocus({ gameId: g.id, week: g.week })
-    setTab('gameday')
-    window.scrollTo({ top: 0 })
-  }, [setTab])
+  const openGame = useCallback(
+    (g: Game) => {
+      setOpenTeam(null)
+      setFocus({ gameId: g.id, week: g.week })
+      setTab('gameday')
+      window.scrollTo({ top: 0 })
+    },
+    [setTab],
+  )
   const focusedGame = focus?.gameId ? season.games.find((g) => g.id === focus.gameId) : undefined
   const gameDayMatch = focusedGame ? { week: focusedGame.week, away: focusedGame.away, home: focusedGame.home } : undefined
   const weeks = useMemo(() => regularSeasonWeeks(season.games), [season])
@@ -255,6 +258,7 @@ function App() {
               season={season.season}
               focusGame={focus?.gameId}
               focusWeek={focus?.week}
+              onOpenGame={openGame}
               games={season.games}
               standings={realStandings}
               weeks={weeks}
