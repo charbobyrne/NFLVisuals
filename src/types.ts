@@ -283,3 +283,30 @@ export interface LeadersData {
   k: KLeader[]
   teams: Record<string, TeamExtra>
 }
+
+// ---- Injury history (Fantasy player injury report) ----
+
+export interface InjuryEpisode {
+  season: number
+  week: number // first week on the injury report
+  injury: string // normalized body part, e.g. "Ankle"
+  status: 'Out' | 'Doubtful' | 'Questionable' // status that first week
+  missed: number // team games missed before the player next recorded stats
+  seasonEnding: boolean // never returned that season
+}
+
+/** What usually happens with one injury type (QB/RB/WR/TE). */
+export interface InjuryTypical {
+  n: number // cases
+  playedThrough: number // share that missed no games
+  median: number // games missed, all cases
+  medianIfMissed: number // games missed when the player missed at least one
+  p75IfMissed: number
+  seasonEnding: number // share that didn't return that season
+}
+
+export interface InjuryHistoryData {
+  seasons: [number, number]
+  typical: Record<string, { all: InjuryTypical; out: InjuryTypical | null }> // `out` = ruled Out the first week
+  players: Record<string, InjuryEpisode[]> // ESPN player id -> episodes, newest first
+}

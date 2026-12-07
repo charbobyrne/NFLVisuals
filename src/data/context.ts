@@ -1,7 +1,8 @@
-import type { FantasyData, HistoryData, InjuryData, LeadersData, TeamStatsData } from '../types'
+import type { FantasyData, HistoryData, InjuryData, InjuryHistoryData, LeadersData, TeamStatsData } from '../types'
 import fantasyJson from './generated/fantasy.json'
 import historyJson from './generated/history.json'
 import injuriesJson from './generated/injuries.json'
+import injuryHistoryJson from './generated/injury-history.json'
 import leadersJson from './generated/leaders.json'
 import teamStatsJson from './generated/teamstats.json'
 
@@ -11,3 +12,4 @@ export const TEAM_STATS = teamStatsJson as unknown as TeamStatsData
 export const INJURIES = injuriesJson as unknown as InjuryData
 export const FANTASY = fantasyJson as unknown as FantasyData
 export const LEADERS = leadersJson as unknown as LeadersData
+export const INJURY_HISTORY = injuryHistoryJson as unknown as InjuryHistoryData

@@ -427,7 +427,7 @@ a { color: #93c5fd; }
 .ff-verdict.SIT { background: var(--panel-2); color: var(--muted); border: 1px solid var(--border); }
 .ff-verdict.BYE { background: #374151; color: #d1d5db; }
 .ff-verdict.OUT { background: rgba(248, 113, 113, 0.25); color: var(--red); }
-.ff-detail-row td { background: var(--panel-2); padding: 0.9rem; }
+.ff-detail-row > td { background: var(--panel-2); padding: 0.9rem; }
 .ff-detail { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.25rem; }
 .ff-outlook p { line-height: 1.6; margin: 0.4rem 0; color: var(--text-h); }
 .ff-facts ul { padding-left: 1.1rem; margin: 0.6rem 0 0; line-height: 1.6; font-size: 0.84rem; }
@@ -438,7 +438,10 @@ a { color: #93c5fd; }
 .ff-bar.proj { background: repeating-linear-gradient(45deg, rgba(245, 197, 66, 0.7) 0 3px, rgba(245, 197, 66, 0.25) 3px 6px); }
 .ff-bar-col span { font-size: 0.6rem; color: var(--muted); }
 .ff-side .panel { padding: 0.85rem; }
-.ff-watch { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 0.4rem; align-items: center; padding: 0.3rem 0; border-bottom: 1px solid #1f232b; font-size: 0.84rem; color: var(--text-h); }
+.ff-watch { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto auto; gap: 0.4rem; align-items: center; padding: 0.45rem 0.2rem; border-bottom: 1px solid #1f232b; font-size: 0.84rem; color: var(--text-h); width: 100%; background: none; border-radius: 0; text-align: left; font-weight: 500; }
+.ff-watch-go { color: var(--accent); font-size: 1.1rem; line-height: 1; }
+@media (hover: hover) { .ff-watch:hover { background: rgba(96, 165, 250, 0.08); } }
+.ff-inj.injured_reserve { background: rgba(248, 113, 113, 0.2); color: var(--red); }
 .ff-news { display: flex; flex-direction: column; }
 .ff-news-item { display: block; padding: 0.45rem 0; border-bottom: 1px solid #1f232b; text-decoration: none; color: var(--text-h); font-size: 0.84rem; }
 .ff-news-item:hover { color: #93c5fd; }
@@ -828,13 +831,13 @@ button, a, select, [role='button'], .ff-row, .gd-row { touch-action: manipulatio
   .ff-search:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.35); }
   .ff-byes { gap: 0.25rem 0.4rem; }
   /* player table: keep Rank, Player, Opponent, Proj, Verdict; avg + rostered move under the name */
-  .ff-table th:nth-child(5), .ff-table td:nth-child(5),
-  .ff-table th:nth-child(6), .ff-table td:nth-child(6),
-  .ff-table th:nth-child(7), .ff-table td:nth-child(7) { display: none; }
-  .ff-detail-row td { display: table-cell !important; padding: 0.7rem; }
+  .ff-table > thead > tr > th:nth-child(5), .ff-table > tbody > tr > td:nth-child(5),
+  .ff-table > thead > tr > th:nth-child(6), .ff-table > tbody > tr > td:nth-child(6),
+  .ff-table > thead > tr > th:nth-child(7), .ff-table > tbody > tr > td:nth-child(7) { display: none; }
+  .ff-detail-row > td { display: table-cell !important; padding: 0.7rem; }
   .ff-phone-only { display: inline; }
   .ff-table { font-size: 0.8rem; }
-  .ff-table th, .ff-table td { padding: 0.45rem 0.25rem; }
+  .ff-table > thead > tr > th, .ff-table > tbody > tr > td { padding: 0.45rem 0.25rem; }
   .ff-player { gap: 0.35rem; }
   .ff-player .team-logo { width: 20px !important; height: 20px !important; }
   .ff-name { flex-wrap: wrap; gap: 0.15rem 0.3rem; }
@@ -1026,3 +1029,24 @@ button.ib-hunt-chip { color: var(--text-h); font: inherit; font-size: 0.85rem; f
 .line-diff { font-size: 0.75rem; color: var(--text); background: rgba(165, 180, 252, 0.08); border: 1px solid rgba(165, 180, 252, 0.3); border-radius: 6px; padding: 0.35rem 0.5rem; display: flex; flex-direction: column; gap: 0.1rem; text-align: left; }
 .line-diff-title { font-weight: 800; color: #a5b4fc; }
 .line-diff b { color: var(--text-h); }
+
+/* ---------- Fantasy injury report ---------- */
+.ff-row { scroll-margin-top: 3.5rem; }
+.ff-inj-toggle { margin-bottom: 0.6rem; }
+.ff-inj-toggle button { font-size: 0.82rem; padding: 0.4rem 0.8rem; }
+.inj-report { border: 1px solid var(--border); border-radius: 8px; padding: 0.7rem 0.8rem; margin-bottom: 0.8rem; background: var(--panel-2); display: flex; flex-direction: column; gap: 0.7rem; white-space: normal; }
+.ir-head { font-weight: 800; color: var(--text-h); font-size: 0.85rem; margin-bottom: 0.25rem; }
+.ir-block p { margin: 0 0 0.2rem; font-size: 0.85rem; line-height: 1.45; }
+.ir-comment { display: block; margin-top: 0.2rem; color: var(--text); }
+.ir-news { list-style: none; margin: 0 0 0.3rem; padding: 0; display: flex; flex-direction: column; gap: 0.45rem; }
+.ir-news li { display: flex; flex-direction: column; gap: 0.05rem; font-size: 0.84rem; line-height: 1.4; }
+.ir-news a { color: var(--text-h); text-decoration: none; }
+@media (hover: hover) { .ir-news a:hover { color: var(--accent); } }
+.ir-typical { margin: 0 0 0.3rem; padding-left: 1.1rem; font-size: 0.84rem; line-height: 1.45; display: flex; flex-direction: column; gap: 0.25rem; }
+.ir-table { border-collapse: collapse; font-size: 0.8rem; width: 100%; max-width: 560px; }
+.ir-table th, .ir-table td { text-align: left; padding: 0.25rem 0.5rem 0.25rem 0; border-bottom: 1px solid #1f232b; }
+.ir-table th { color: var(--muted); font-weight: 700; font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.05em; }
+@media (max-width: 640px) {
+  .inj-report { padding: 0.6rem; }
+  .ir-table { font-size: 0.75rem; }
+}

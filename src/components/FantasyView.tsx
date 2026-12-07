@@ -5,6 +5,7 @@ import { fiveYear, headToHead, lastSeasonStats, ordinal, teamStats } from '../li
 import { isFinal } from '../lib/standings'
 import { useIsPhone } from '../lib/useMediaQuery'
 import type { FantasyPlayer, FantasyPos, Game } from '../types'
+import { InjuryReport } from './InjuryReport'
 import { NewsRoundup } from './NewsRoundup'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
@@ -66,7 +67,11 @@ function Bars({ p, lastWeek }: { p: FantasyPlayer; lastWeek: number }) {
         const proj = actual === undefined ? p.proj[w] : undefined
         const v = actual ?? proj
         return (
-          <div key={w} className="ff-bar-col" title={`Week ${w}: ${v === undefined ? 'bye / did not play' : `${v} pts${proj !== undefined ? ' (projected)' : ''}`}`}>
+          <div
+            key={w}
+            className="ff-bar-col"
+            title={`Week ${w}: ${v === undefined ? 'bye / did not play' : `${v} pts${proj !== undefined ? ' (projected)' : ''}`}`}
+          >
             <div className="ff-bar-wrap">
               <div className={`ff-bar ${proj !== undefined ? 'proj' : ''}`} style={{ height: `${((v ?? 0) / max) * 100}%` }} />
             </div>
@@ -78,7 +83,7 @@ function Bars({ p, lastWeek }: { p: FantasyPlayer; lastWeek: number }) {
   )
 }
 
-function Detail({ r, week }: { r: Row; week: number }) {
+function Detail({ r, week, injuryOpen, onInjury }: { r: Row; week: number; injuryOpen: boolean; onInjury: (open: boolean) => void }) {
   const { p, opp } = r
   const team = TEAM_BY_ID.get(p.team)
   const own = teamStats(p.team)
@@ -91,10 +96,14 @@ function Detail({ r, week }: { r: Row; week: number }) {
 
   return (
     <div className="ff-detail">
+      <div className="ff-inj-toggle" id={`ff-inj-${p.id}`}>
+        <button className={injuryOpen ? 'on' : 'secondary'} onClick={() => onInjury(!injuryOpen)} aria-expanded={injuryOpen}>
+          🩹 {injuryOpen ? 'Hide injury report' : p.injury ? 'Full injury report' : 'Injury report & history'}
+        </button>
+      </div>
+      {injuryOpen && <InjuryReport p={p} />}
       <div className="ff-outlook">
-        <div className="round-title">
-          News &amp; matchup outlook {p.outlook ? `· Week ${p.outlook.week}` : ''}
-        </div>
+        <div className="round-title">News &amp; matchup outlook {p.outlook ? `· Week ${p.outlook.week}` : ''}</div>
         <p>{p.outlook?.text ?? 'No analyst write-up published for this week yet.'}</p>
         {p.outlook && <div className="muted small">Source: ESPN Fantasy weekly outlook</div>}
       </div>
@@ -106,14 +115,14 @@ function Detail({ r, week }: { r: Row; week: number }) {
         <ul>
           {p.lastSeason && (
             <li>
-              <b>Last season:</b> {p.lastSeason.pts} pts in {p.lastSeason.games} games (
-              {(p.lastSeason.pts / p.lastSeason.games).toFixed(1)}/g)
+              <b>Last season:</b> {p.lastSeason.pts} pts in {p.lastSeason.games} games ({(p.lastSeason.pts / p.lastSeason.games).toFixed(1)}
+              /g)
             </li>
           )}
           {own && (
             <li>
-              <b>{team?.name} offense:</b> {ordinal(own.rank.offense)} in yards, {ordinal(own.rank.scoring)} in scoring (
-              {own.ppg} ppg){last ? `; last season ${ordinal(last.rank.offense)}` : ''}
+              <b>{team?.name} offense:</b> {ordinal(own.rank.offense)} in yards, {ordinal(own.rank.scoring)} in scoring ({own.ppg} ppg)
+              {last ? `; last season ${ordinal(last.rank.offense)}` : ''}
             </li>
           )}
           {opp && oppStats && (
@@ -162,6 +171,20 @@ export function FantasyView({ games }: Props) {
   const [pos, setPos] = useState<FantasyPos | 'ALL'>('ALL')
   const [query, setQuery] = useState('')
   const [open, setOpen] = useState<number | null>(null)
+  const [injuryOpen, setInjuryOpen] = useState<number | null>(null)
+  const toggleRow = (id: number) => {
+    setOpen(open === id ? null : id)
+    // Injured players open with their injury report showing.
+    setInjuryOpen(FANTASY.players.find((x) => x.id === id)?.injury ? id : null)
+  }
+  /** Injury watch: show the player's row with the injury report open, and scroll to it. */
+  const openInjury = (id: number) => {
+    setPos('ALL')
+    setQuery('')
+    setOpen(id)
+    setInjuryOpen(id)
+    setTimeout(() => document.getElementById(`ff-row-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60)
+  }
 
   const weekGames = useMemo(() => games.filter((g) => g.gameType === 'REG' && g.week === week), [games, week])
   const byes = TEAMS.filter((t) => !weekGames.some((g) => g.home === t.id || g.away === t.id))
@@ -172,7 +195,10 @@ export function FantasyView({ games }: Props) {
       const proj = p.proj[week] ?? null
       const played = Object.values(p.actual)
       const avg = played.length ? played.reduce((a, v) => a + v, 0) / played.length : null
-      const recent = Object.keys(p.actual).map(Number).sort((a, b) => a - b).slice(-3)
+      const recent = Object.keys(p.actual)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .slice(-3)
       return {
         p,
         opp: g ? (g.home === p.team ? g.away : g.home) : null,
@@ -204,7 +230,9 @@ export function FantasyView({ games }: Props) {
 
   const phone = useIsPhone()
   const q = query.trim().toLowerCase()
-  const shown = rows.filter((r) => (pos === 'ALL' || r.p.pos === pos) && (!q || r.p.name.toLowerCase().includes(q) || r.p.team.toLowerCase() === q))
+  const shown = rows.filter(
+    (r) => (pos === 'ALL' || r.p.pos === pos) && (!q || r.p.name.toLowerCase().includes(q) || r.p.team.toLowerCase() === q),
+  )
   const injuryWatch = rows.filter((r) => r.p.injury && r.p.rostered >= 50 && r.opp).slice(0, 12)
 
   return (
@@ -213,11 +241,13 @@ export function FantasyView({ games }: Props) {
         <section className="panel ff-toolbar">
           <div className="gp-head">
             <select value={week} onChange={(e) => setWeek(Number(e.target.value))}>
-              {[FANTASY.week, FANTASY.week + 1].filter((w) => w <= 18).map((w) => (
-                <option key={w} value={w}>
-                  Week {w}
-                </option>
-              ))}
+              {[FANTASY.week, FANTASY.week + 1]
+                .filter((w) => w <= 18)
+                .map((w) => (
+                  <option key={w} value={w}>
+                    Week {w}
+                  </option>
+                ))}
             </select>
             <div className="seg">
               {POSITIONS.map((p) => (
@@ -266,7 +296,7 @@ export function FantasyView({ games }: Props) {
                 const m = matchupFor(r.p, r.opp)
                 return (
                   <Fragment key={r.p.id}>
-                    <tr className={`ff-row ${open === r.p.id ? 'open' : ''}`} onClick={() => setOpen(open === r.p.id ? null : r.p.id)}>
+                    <tr id={`ff-row-${r.p.id}`} className={`ff-row ${open === r.p.id ? 'open' : ''}`} onClick={() => toggleRow(r.p.id)}>
                       <td className="muted">{r.posRank ? `${r.p.pos}${r.posRank}` : '—'}</td>
                       <td>
                         <div className="ff-player">
@@ -291,7 +321,11 @@ export function FantasyView({ games }: Props) {
                             <span className="muted">{r.home ? 'vs' : '@'}</span>
                             <TeamLogo team={r.opp} size={20} />
                             <span>{r.opp}</span>
-                            {m && <span className={`ff-match ${matchupClass(m.rank)}`} title={m.text}>{matchupLabel(m.rank)}</span>}
+                            {m && (
+                              <span className={`ff-match ${matchupClass(m.rank)}`} title={m.text}>
+                                {matchupLabel(m.rank)}
+                              </span>
+                            )}
                           </div>
                         ) : (
                           <span className="ff-verdict BYE">BYE</span>
@@ -311,7 +345,7 @@ export function FantasyView({ games }: Props) {
                     {open === r.p.id && (
                       <tr className="ff-detail-row">
                         <td colSpan={8}>
-                          <Detail r={r} week={week} />
+                          <Detail r={r} week={week} injuryOpen={injuryOpen === r.p.id} onInjury={(o) => setInjuryOpen(o ? r.p.id : null)} />
                         </td>
                       </tr>
                     )}
@@ -321,8 +355,9 @@ export function FantasyView({ games }: Props) {
             </tbody>
           </table>
           <p className="muted small">
-            Verdicts use ESPN’s projected points: START = top-{TIERS.RB[0]} RB/WR or top-12 QB/TE/K/DST this week; FLEX /
-            STREAM = next tier; Doubtful/Out/IR players are OUT; PLAYED = this week’s game is already final. Tap or click a player for the analyst’s news &amp; matchup write-up.
+            Verdicts use ESPN’s projected points: START = top-{TIERS.RB[0]} RB/WR or top-12 QB/TE/K/DST this week; FLEX / STREAM = next
+            tier; Doubtful/Out/IR players are OUT; PLAYED = this week’s game is already final. Tap or click a player for the analyst’s news
+            &amp; matchup write-up and their injury report.
           </p>
         </section>
       </div>
@@ -330,15 +365,18 @@ export function FantasyView({ games }: Props) {
       <aside className="ff-side">
         <section className="panel">
           <h2 className="caps">Injury watch</h2>
-          <p className="muted small">Players rostered in 50%+ of leagues with an injury designation.</p>
+          <p className="muted small">
+            Players rostered in 50%+ of leagues with an injury designation. Tap one for their summary and full injury report.
+          </p>
           {injuryWatch.map((r) => (
-            <div key={r.p.id} className="ff-watch">
+            <button key={r.p.id} className="ff-watch" onClick={() => openInjury(r.p.id)} title={`${r.p.name}: summary and injury report`}>
               <TeamLogo team={r.p.team} size={20} />
               <span>
                 {r.p.name} <span className="muted small">{r.p.pos}</span>
               </span>
               <span className={`ff-inj ${r.p.injury!.toLowerCase()}`}>{r.p.injury!.replace('_', ' ')}</span>
-            </div>
+              <span className="ff-watch-go">›</span>
+            </button>
           ))}
         </section>
       </aside>

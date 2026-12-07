@@ -7,6 +7,7 @@
 //   injuries.json   latest injury report per team                (nflverse injuries + player stats)
 //   leaders.json    season leaders by position + team sacks/kicking (nflverse stats)
 //   fantasy.json    top fantasy players, projections, outlooks, news (ESPN fantasy + nflverse)
+//   injury-history.json  fantasy players' past injuries + typical games missed by injury (nflverse)
 //
 // Runs before `npm run dev` / `npm run build` (including the scheduled GitHub
 // Actions rebuild), or by hand:  npm run update-data
@@ -16,10 +17,11 @@ import { mkdir, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { fetchAllGameRows, fetchSeason, fetchTeams, fetchText, NFLVERSE_RELEASES, parseCsv } from '../src/lib/nflverse.ts'
-import type { Game } from '../src/types.ts'
+import type { FantasyPlayer, Game } from '../src/types.ts'
 import { buildFantasy } from './build/fantasy.ts'
 import { buildHistory } from './build/history.ts'
 import { buildInjuries, keyPlayers } from './build/injuries.ts'
+import { buildInjuryHistory } from './build/injuryHistory.ts'
 import { buildLeaders } from './build/leaders.ts'
 import { buildTeamStats } from './build/teamStats.ts'
 
@@ -86,6 +88,7 @@ async function main() {
     release(`stats_player/stats_player_week_${statsYear - 1}.csv`),
   ])
   const injuryRows = hasStats ? (injuryRowsNew ?? []) : []
+  let fantasyPlayers: FantasyPlayer[] | null = null
 
   await step('teamstats', async () => {
     await write('teamstats.json', {
@@ -112,6 +115,33 @@ async function main() {
     const f = await buildFantasy(year, week, hasStats ? playerWeekCur : [], hasStats ? playerWeekLast : playerWeekCur)
     await write('fantasy.json', f)
     log(`fantasy: ${f.players.length} players, ${f.news.length} headlines`)
+    fantasyPlayers = f.players
+  })
+
+  await step('injury-history', async () => {
+    if (!fantasyPlayers) throw new Error('no fantasy players')
+    // Last 5 completed-or-current seasons with stats.
+    const seasons = Array.from({ length: 5 }, (_, i) => statsYear - 4 + i)
+    log(`fetching nflverse injuries + player stats ${seasons[0]}-${statsYear}`)
+    const known = new Map<number, Record<string, string>[]>([
+      [statsYear, playerWeekCur],
+      [statsYear - 1, playerWeekLast],
+    ])
+    const [injuries, stats] = await Promise.all([
+      Promise.all(
+        seasons.map((s) => (s === year && injuryRows.length ? Promise.resolve(injuryRows) : releaseOrNull(`injuries/injuries_${s}.csv`))),
+      ),
+      Promise.all(seasons.map((s) => known.get(s) ?? release(`stats_player/stats_player_week_${s}.csv`))),
+    ])
+    const h = buildInjuryHistory(
+      seasons,
+      new Map(seasons.map((s, i) => [s, injuries[i] ?? []])),
+      new Map(seasons.map((s, i) => [s, stats[i]])),
+      gameRows,
+      fantasyPlayers,
+    )
+    await write('injury-history.json', h)
+    log(`injury history: ${Object.keys(h.typical).length} injury types, ${Object.keys(h.players).length} players with past injuries`)
   })
 }
 

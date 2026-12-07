@@ -1,12 +1,15 @@
-import { useEffect, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { HISTORY, INJURIES } from '../data/context'
 import { TEAM_BY_ID } from '../data/teams'
 import { favorite, fiveYear, spreadText, formatML, headToHead, impliedProbs, matchupNotes, ordinal, teamStats } from '../lib/matchup'
+import { fetchWeekScoreboard, type LiveGame } from '../lib/espnLive'
+import { sourcesDisagree, useEspnLine } from '../lib/lineCheck'
 import { formatWLT, isFinal, type Standings } from '../lib/standings'
 import { kickoffCT } from '../lib/time'
 import { useIsPhone } from '../lib/useMediaQuery'
 import { useLocalStorage } from '../lib/useLocalStorage'
 import type { Game, InjuryEntry } from '../types'
+import { LineDisagreement } from './LineCheck'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
@@ -127,12 +130,14 @@ function TeamSide({
 
 function GameCard({
   g,
+  espn,
   focused,
   standings,
   pick,
   onPick,
 }: {
   g: Game
+  espn?: LiveGame
   focused?: boolean
   standings: Standings
   pick?: string
@@ -150,6 +155,12 @@ function GameCard({
   const phone = useIsPhone()
   const [open, setOpen] = useState(false)
   const showDetails = !phone || open
+  // Compare our line with ESPN's. Finished games only keep ESPN's line in the game summary,
+  // so those are checked for upsets and close lines, where the sources are most likely to differ.
+  const upset = !!(winner && fav && winner !== fav)
+  const finalLine = useEspnLine(espn?.id, final && (upset || (g.spread != null && Math.abs(g.spread) <= 3)))
+  const espnLine = final ? finalLine : espn?.line
+  const disagree = !!espnLine && sourcesDisagree(g, espnLine)
 
   return (
     <article id={`pk-${g.id}`} className={`pk-card ${final ? 'final' : ''} ${focused ? 'focused' : ''}`}>
@@ -161,6 +172,8 @@ function GameCard({
           {final && <span className="tag">Final{g.overtime ? '/OT' : ''}</span>}
         </span>
       </header>
+
+      {disagree && <LineDisagreement g={g} espnLine={espnLine!} winner={winner} />}
 
       {fav && probs && !final && (
         <div className="pk-suggest">
@@ -271,6 +284,19 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
     requestAnimationFrame(() => document.getElementById(`pk-${focusGame}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }, [focusGame])
   const [picks, setPicks] = useLocalStorage<PickemPicks>(`nflv.pickem.${season}`, {})
+  // ESPN's schedule for the week shown (its betting line, for the source check).
+  const [espn, setEspn] = useState<{ week: number; games: LiveGame[] } | null>(null)
+  useEffect(() => {
+    const ctrl = new AbortController()
+    fetchWeekScoreboard(season, week, ctrl.signal)
+      .then((b) => setEspn({ week, games: b.games }))
+      .catch(() => {})
+    return () => ctrl.abort()
+  }, [season, week])
+  const espnByTeams = useMemo(
+    () => new Map((espn?.week === week ? espn.games : []).map((x) => [`${x.away.team}@${x.home.team}`, x])),
+    [espn, week],
+  )
   const weekGames = games
     .filter((g) => g.gameType === 'REG' && g.week === week)
     .sort((a, b) => Number(isFinal(a)) - Number(isFinal(b)) || (a.gameday + a.gametime).localeCompare(b.gameday + b.gametime))
@@ -346,6 +372,7 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
           <GameCard
             key={g.id}
             g={g}
+            espn={espnByTeams.get(`${g.away}@${g.home}`)}
             focused={g.id === focusGame}
             standings={standings}
             pick={picks[g.id]}
