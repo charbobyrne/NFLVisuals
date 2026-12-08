@@ -1210,3 +1210,57 @@ body::before {
     .tabs { top: calc(var(--safe-top) + min(var(--safe-top), 0.5rem)); }
   }
 }
+
+/* ---------- Pick'em predictions (sub tab) ---------- */
+.pk-subtabs { margin-bottom: 0.6rem; }
+.pp { display: flex; flex-direction: column; gap: 0.8rem; }
+.pp-chips { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.4rem; }
+.pp-chip { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.45rem 0.6rem; color: var(--text); text-align: left; cursor: pointer; min-width: 0; }
+.pp-chip b { color: var(--text-h); font-size: 0.88rem; }
+.pp-chip span { font-size: 0.72rem; color: var(--muted); }
+.pp-chip.on { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.pp-chip.safe span { color: var(--green); }
+.pp-chip.safeMed span { color: #a3e635; }
+.pp-chip.medium span { color: var(--gold); }
+.pp-chip.medHigh span { color: #fb923c; }
+.pp-chip.high span { color: var(--red); }
+.pp-chip.pool span { color: #a78bfa; }
+.pp-blurb { margin: 0.55rem 0 0.25rem; color: var(--text-h); }
+.pp-score-head { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; flex-wrap: wrap; }
+.pp-score-head h2 { margin: 0; font-size: 0.95rem; }
+.pp-score-head b { font-size: 1.4rem; color: var(--text-h); }
+.pp-standing { margin: 0.35rem 0 0; }
+.pp-table { width: 100%; border-collapse: collapse; margin-top: 0.5rem; font-size: 0.85rem; }
+.pp-table th { text-align: left; color: var(--muted); font-weight: 600; font-size: 0.75rem; padding: 0.3rem 0.4rem; border-bottom: 1px solid var(--border); }
+.pp-table td { padding: 0.35rem 0.4rem; border-bottom: 1px solid var(--border); }
+.pp-table tr { cursor: pointer; }
+.pp-table tr.on td { background: var(--panel-2); color: var(--text-h); font-weight: 600; }
+.pp-lead { color: var(--gold); font-weight: 700; }
+.pp-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 0.6rem; }
+.pp-row { display: flex; gap: 0.7rem; background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--team, var(--border)); border-radius: 10px; padding: 0.6rem 0.7rem; min-width: 0; }
+.pp-row.won { background: rgba(52, 211, 153, 0.08); }
+.pp-row.lost, .pp-row.tie { background: rgba(248, 113, 113, 0.07); }
+.pp-pts { flex: 0 0 auto; width: 3rem; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--panel-2); border-radius: 8px; padding: 0.3rem 0; align-self: flex-start; }
+.pp-pts b { font-size: 1.5rem; line-height: 1; color: var(--text-h); }
+.pp-pts span { font-size: 0.65rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.pp-row.won .pp-pts { background: var(--green); }
+.pp-row.won .pp-pts b, .pp-row.won .pp-pts span { color: #052e1c; }
+.pp-row.lost .pp-pts { background: var(--red); }
+.pp-row.lost .pp-pts b, .pp-row.lost .pp-pts span { color: #3b0a0a; }
+.pp-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.2rem; }
+.pp-line { display: flex; align-items: center; gap: 0.4rem; min-width: 0; }
+.pp-team { font-weight: 700; font-size: 1rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pp-tag { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.06em; color: #fb923c; border: 1px solid #fb923c; border-radius: 4px; padding: 0 0.3rem; }
+.pp-status { margin-left: auto; font-size: 0.8rem; font-weight: 700; color: var(--muted); white-space: nowrap; }
+.pp-status.won { color: var(--green); }
+.pp-status.lost, .pp-status.tie { color: var(--red); }
+.pp-status.live { color: #ef4444; }
+.pp-move { font-size: 0.8rem; color: var(--gold); background: rgba(245, 197, 66, 0.08); border: 1px solid rgba(245, 197, 66, 0.3); border-radius: 6px; padding: 0.25rem 0.45rem; }
+.pp-notes { margin: 0.15rem 0 0; padding-left: 1rem; font-size: 0.8rem; line-height: 1.45; color: var(--text); }
+@media (max-width: 900px) { .pp-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) {
+  .pp-list { grid-template-columns: minmax(0, 1fr); }
+  .pp-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pp-hide-phone { display: none; }
+  .pp-row { padding: 0.55rem; gap: 0.55rem; }
+}

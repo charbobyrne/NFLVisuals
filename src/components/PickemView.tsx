@@ -10,6 +10,7 @@ import { useIsPhone } from '../lib/useMediaQuery'
 import { useLocalStorage } from '../lib/useLocalStorage'
 import type { Game, InjuryEntry } from '../types'
 import { LineDisagreement } from './LineCheck'
+import { PickemPredictions } from './PickemPredictions'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
@@ -292,6 +293,9 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
     requestAnimationFrame(() => document.getElementById(`pk-${focusGame}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }, [focusGame])
   const [picks, setPicks] = useLocalStorage<PickemPicks>(`nflv.pickem.${season}`, {})
+  // Sub tab: your picks (the normal view) or the preset predictions. Opening a game always shows the picks.
+  const [savedSub, setSub] = useLocalStorage<'picks' | 'predictions'>('nflv.pickem.sub', 'picks')
+  const sub = focusGame ? 'picks' : savedSub
   // ESPN's schedule for the week shown (its betting line, for the source check).
   const [espn, setEspn] = useState<{ week: number; games: LiveGame[] } | null>(null)
   useEffect(() => {
@@ -340,6 +344,19 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
 
   return (
     <div className="pickem">
+      <div className="gd-viewtoggle pk-subtabs" role="tablist">
+        <button role="tab" aria-selected={sub === 'picks'} className={sub === 'picks' ? 'on' : ''} onClick={() => setSub('picks')}>
+          My picks
+        </button>
+        <button
+          role="tab"
+          aria-selected={sub === 'predictions'}
+          className={sub === 'predictions' ? 'on' : ''}
+          onClick={() => setSub('predictions')}
+        >
+          Predictions
+        </button>
+      </div>
       <section className="panel pk-toolbar">
         <div className="gp-head">
           <button className="icon-btn" disabled={week <= weeks[0]} onClick={() => setWeek(week - 1)} aria-label="Previous week">
@@ -355,40 +372,50 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
           <button className="icon-btn" disabled={week >= weeks.at(-1)!} onClick={() => setWeek(week + 1)} aria-label="Next week">
             ›
           </button>
-          <span className="pk-record">
-            Your pick’em record:{' '}
-            <b>
-              {right}-{wrong}
-            </b>
-            {right + wrong > 0 && <span className="muted"> ({Math.round((right / (right + wrong)) * 100)}%)</span>}
-          </span>
-          <div className="btn-row" style={{ marginLeft: 'auto' }}>
-            <button onClick={pickFavorites}>Pick all favorites</button>
-            <button className="secondary" onClick={() => weekGames.forEach((g) => !isFinal(g) && setPick(g.id, null))}>
-              Clear week
-            </button>
-          </div>
+          {sub === 'picks' && (
+            <>
+              <span className="pk-record">
+                Your pick’em record:{' '}
+                <b>
+                  {right}-{wrong}
+                </b>
+                {right + wrong > 0 && <span className="muted"> ({Math.round((right / (right + wrong)) * 100)}%)</span>}
+              </span>
+              <div className="btn-row" style={{ marginLeft: 'auto' }}>
+                <button onClick={pickFavorites}>Pick all favorites</button>
+                <button className="secondary" onClick={() => weekGames.forEach((g) => !isFinal(g) && setPick(g.id, null))}>
+                  Clear week
+                </button>
+              </div>
+            </>
+          )}
         </div>
-        <p className="muted small">
-          Lines and moneylines from nflverse (consensus sportsbook odds). The favored team is highlighted; suggested picks follow the
-          betting favorite. Team ranks are this season’s yards per game (offense/defense) and points per game.
-        </p>
+        {sub === 'picks' && (
+          <p className="muted small">
+            Lines and moneylines from nflverse (consensus sportsbook odds). The favored team is highlighted; suggested picks follow the
+            betting favorite. Team ranks are this season’s yards per game (offense/defense) and points per game.
+          </p>
+        )}
       </section>
 
-      <div className="pk-grid">
-        {weekGames.map((g) => (
-          <GameCard
-            key={g.id}
-            g={g}
-            espn={espnByTeams.get(`${g.away}@${g.home}`)}
-            focused={g.id === focusGame}
-            standings={standings}
-            pick={picks[g.id]}
-            onPick={(t) => setPick(g.id, t)}
-            onOpen={onOpenGame && (() => onOpenGame(g))}
-          />
-        ))}
-      </div>
+      {sub === 'predictions' ? (
+        <PickemPredictions season={season} games={games} weeks={weeks} week={week} currentWeek={currentWeek} onOpenGame={onOpenGame} />
+      ) : (
+        <div className="pk-grid">
+          {weekGames.map((g) => (
+            <GameCard
+              key={g.id}
+              g={g}
+              espn={espnByTeams.get(`${g.away}@${g.home}`)}
+              focused={g.id === focusGame}
+              standings={standings}
+              pick={picks[g.id]}
+              onPick={(t) => setPick(g.id, t)}
+              onOpen={onOpenGame && (() => onOpenGame(g))}
+            />
+          ))}
+        </div>
+      )}
     </div>
   )
 }
