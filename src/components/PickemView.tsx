@@ -11,6 +11,7 @@ import { useLocalStorage } from '../lib/useLocalStorage'
 import type { Game, InjuryEntry } from '../types'
 import { LineDisagreement } from './LineCheck'
 import { PickemPredictions } from './PickemPredictions'
+import { started, type PredPick } from '../lib/pickemPredict'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
@@ -136,6 +137,7 @@ function GameCard({
   focused,
   standings,
   pick,
+  points,
   onPick,
   onOpen,
 }: {
@@ -144,6 +146,7 @@ function GameCard({
   focused?: boolean
   standings: Standings
   pick?: string
+  points?: number
   onPick: (team: string | null) => void
   onOpen?: () => void
 }) {
@@ -169,7 +172,10 @@ function GameCard({
   return (
     <article id={`pk-${g.id}`} className={`pk-card ${final ? 'final' : ''} ${focused ? 'focused' : ''}`}>
       <header className="pk-head">
-        <span>{kickoffCT(g)}</span>
+        <span>
+          {points != null && <span className="pk-conf">{points} pts</span>}
+          {kickoffCT(g)}
+        </span>
         <span className="pk-lines">
           <b>{spreadText(g)}</b>
           {g.total != null && <span>O/U {g.total}</span>}
@@ -293,6 +299,8 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
     requestAnimationFrame(() => document.getElementById(`pk-${focusGame}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }))
   }, [focusGame])
   const [picks, setPicks] = useLocalStorage<PickemPicks>(`nflv.pickem.${season}`, {})
+  // Confidence points per game, filled in when a prediction preset is copied over.
+  const [points, setPoints] = useLocalStorage<Record<string, number>>(`nflv.pickem.pts.${season}`, {})
   // Sub tab: your picks (the normal view) or the preset predictions. Opening a game always shows the picks.
   const [savedSub, setSub] = useLocalStorage<'picks' | 'predictions'>('nflv.pickem.sub', 'picks')
   const sub = focusGame ? 'picks' : savedSub
@@ -331,6 +339,17 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
       else delete next[id]
       return next
     })
+
+  /** Copy a preset's picks and points into My picks, for games that haven't kicked off. Returns how many. */
+  const copyPreset = (list: PredPick[]) => {
+    const open = list.filter((p) => {
+      const g = games.find((x) => x.id === p.gameId)
+      return g && !started(g)
+    })
+    setPicks((prev) => ({ ...prev, ...Object.fromEntries(open.map((p) => [p.gameId, p.team])) }))
+    setPoints((prev) => ({ ...prev, ...Object.fromEntries(open.map((p) => [p.gameId, p.points])) }))
+    return open.length
+  }
 
   const pickFavorites = () =>
     setPicks((prev) => {
@@ -383,7 +402,17 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
               </span>
               <div className="btn-row" style={{ marginLeft: 'auto' }}>
                 <button onClick={pickFavorites}>Pick all favorites</button>
-                <button className="secondary" onClick={() => weekGames.forEach((g) => !isFinal(g) && setPick(g.id, null))}>
+                <button
+                  className="secondary"
+                  onClick={() => {
+                    weekGames.forEach((g) => !isFinal(g) && setPick(g.id, null))
+                    setPoints((prev) => {
+                      const next = { ...prev }
+                      for (const g of weekGames) if (!isFinal(g)) delete next[g.id]
+                      return next
+                    })
+                  }}
+                >
                   Clear week
                 </button>
               </div>
@@ -399,7 +428,16 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
       </section>
 
       {sub === 'predictions' ? (
-        <PickemPredictions season={season} games={games} weeks={weeks} week={week} currentWeek={currentWeek} onOpenGame={onOpenGame} />
+        <PickemPredictions
+          season={season}
+          games={games}
+          weeks={weeks}
+          week={week}
+          currentWeek={currentWeek}
+          onOpenGame={onOpenGame}
+          onCopy={copyPreset}
+          onShowPicks={() => setSub('picks')}
+        />
       ) : (
         <div className="pk-grid">
           {weekGames.map((g) => (
@@ -410,6 +448,7 @@ export function PickemView({ season, games, standings, weeks, currentWeek, focus
               focused={g.id === focusGame}
               standings={standings}
               pick={picks[g.id]}
+              points={points[g.id]}
               onPick={(t) => setPick(g.id, t)}
               onOpen={onOpenGame && (() => onOpenGame(g))}
             />

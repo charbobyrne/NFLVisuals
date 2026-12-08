@@ -1,4 +1,4 @@
-import { useEffect, useMemo, type CSSProperties } from 'react'
+import { useEffect, useMemo, useState, type CSSProperties } from 'react'
 import { TEAM_BY_ID } from '../data/teams'
 import {
   PRESETS,
@@ -39,6 +39,8 @@ export function PickemPredictions({
   week,
   currentWeek,
   onOpenGame,
+  onCopy,
+  onShowPicks,
 }: {
   season: number
   games: Game[]
@@ -46,6 +48,8 @@ export function PickemPredictions({
   week: number
   currentWeek: number
   onOpenGame?: (g: Game) => void
+  onCopy: (picks: PredPick[]) => number
+  onShowPicks: () => void
 }) {
   const [preset, setPreset] = useLocalStorage<PresetId>('nflv.pkpred.preset', 'safe')
   const [locked, setLocked] = useLocalStorage<Locked>(`nflv.pkpred.${season}`, {})
@@ -90,6 +94,31 @@ export function PickemPredictions({
 
   const sel = PRESETS.find((p) => p.id === preset)!
   const score = scoreWeek(picks, byId)
+  const [copied, setCopied] = useState<string | null>(null)
+  const openCount = picks.filter((p) => !started(byId.get(p.gameId)!)).length
+  const copyToMine = () => {
+    const n = onCopy(picks)
+    setCopied(
+      `${sel.label} copied to My picks: ${n} game${n === 1 ? '' : 's'}${n < picks.length ? ' (games already started were left as they were)' : ''}.`,
+    )
+  }
+  // Plain list for entering picks on another site (CBS, ESPN, Yahoo...).
+  const copyText = async () => {
+    const lines = [...picks]
+      .sort((a, b) => b.points - a.points)
+      .map((p) => {
+        const g = byId.get(p.gameId)!
+        const opp = p.team === g.home ? g.away : g.home
+        return `${p.points}  ${TEAM_BY_ID.get(p.team)?.name ?? p.team} (${p.team === g.home ? 'vs' : '@'} ${opp})`
+      })
+    const text = [`Week ${week} · ${sel.label}`, ...lines].join('\n')
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopied('List copied. Paste it into your notes and enter the picks on your pool’s site, top to bottom.')
+    } catch {
+      setCopied('Couldn’t reach the clipboard on this device.')
+    }
+  }
   const anyStarted = reads.some((r) => started(r.g))
 
   if (!reads.length) return <section className="panel muted">No games this week.</section>
@@ -112,6 +141,24 @@ export function PickemPredictions({
           ))}
         </div>
         <p className="small pp-blurb">{sel.blurb}</p>
+        <div className="btn-row pp-actions">
+          <button onClick={copyToMine} disabled={openCount === 0}>
+            Copy to My picks
+          </button>
+          <button className="secondary" onClick={copyText}>
+            Copy as list
+          </button>
+        </div>
+        {copied && (
+          <p className="small pp-copied">
+            {copied}{' '}
+            {copied.includes('My picks') && (
+              <button className="link-btn" onClick={onShowPicks}>
+                View My picks ›
+              </button>
+            )}
+          </p>
+        )}
         <p className="muted small">
           Points run from {reads.length} (surest) down to 1. Win chances blend the betting market with each team’s point margin from earlier
           weeks, home field and key injuries.{' '}
