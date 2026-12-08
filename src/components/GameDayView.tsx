@@ -447,8 +447,25 @@ function Pregame({ game }: { game: LiveGame }) {
 function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pick?: string; now: number }) {
   const summary = usePolling(
     (signal) => fetchSummary(game.id, signal),
-    () => (game.state === 'in' ? SUMMARY_LIVE_MS : game.state === 'pre' ? 5 * 60_000 : null),
+    () =>
+      game.state === 'in'
+        ? SUMMARY_LIVE_MS
+        : game.state === 'pre'
+          ? new Date(game.date).getTime() - Date.now() < 30 * 60_000
+            ? 60_000
+            : 5 * 60_000
+          : null,
   )
+  // The scoreboard moved on (new play, quarter or kickoff/final): load the plays now
+  // so Coaches Mind and the drives keep up with the score.
+  const refreshSummary = summary.refresh
+  const playKey = `${game.state}|${game.period}|${game.lastPlay ?? ''}`
+  const lastKey = useRef(playKey)
+  useEffect(() => {
+    if (lastKey.current === playKey) return
+    lastKey.current = playKey
+    refreshSummary()
+  }, [playKey, refreshSummary])
   const s = summary.data
   const home = TEAM_BY_ID.get(game.home.team)
   const away = TEAM_BY_ID.get(game.away.team)
