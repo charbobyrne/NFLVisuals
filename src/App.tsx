@@ -285,7 +285,10 @@ function App() {
             </a>
             .
           </span>
-          <a href="#about">About</a>
+          <span className="footer-links">
+            <a href="#about">About</a>
+            <a href="#devlog">Dev log</a>
+          </span>
         </footer>
       </div>
 

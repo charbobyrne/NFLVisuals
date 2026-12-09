@@ -235,7 +235,7 @@ a { color: #93c5fd; }
   display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-top: 2rem; padding-top: 1rem;
   border-top: 1px solid var(--border); color: var(--muted); font-size: 0.78rem;
 }
-.site-footer a[href="#about"] { font-weight: 700; }
+.site-footer a[href="#about"], .site-footer a[href="#devlog"] { font-weight: 700; }
 
 /* ---------- clinching tab ---------- */
 .intro p { margin: 0.25rem 0; }
@@ -1307,3 +1307,4 @@ body::before {
   .dl-meta { flex-direction: row; align-items: center; gap: 0.5rem; }
   .dl-table th:nth-child(2), .dl-table td:nth-child(2) { display: none; }
 }
+.footer-links { display: inline-flex; gap: 1rem; flex-shrink: 0; }
