@@ -28,7 +28,8 @@ import { LineDisagreement } from './LineCheck'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
 
-const SCOREBOARD_LIVE_MS = 15_000
+// ESPN caches the scoreboard for 10s (Cache-Control: max-age=10), so polling faster gains nothing.
+const SCOREBOARD_LIVE_MS = 10_000
 const SUMMARY_LIVE_MS = 20_000
 
 // ---------- helpers ----------
@@ -729,7 +730,7 @@ function IfScoresHold({ season, board }: { season: SeasonData; board: Scoreboard
 
 // ---------- view ----------
 
-/** 15s while games are live, 30s just before kickoff, otherwise every 5 minutes. */
+/** 10s while games are live, 30s just before kickoff, otherwise every 5 minutes. */
 function scoreboardInterval(b: Scoreboard | null) {
   if (!b) return 30_000 // retry after an error
   if (b.games.some((g) => g.state === 'in')) return SCOREBOARD_LIVE_MS
