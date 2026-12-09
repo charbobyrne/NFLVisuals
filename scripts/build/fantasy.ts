@@ -9,17 +9,48 @@ type Row = Record<string, string>
 const n = (v: string | undefined) => (v === undefined || v === '' || v === 'NA' ? 0 : Number(v))
 
 const ESPN_TEAM: Record<number, string> = {
-  1: 'ATL', 2: 'BUF', 3: 'CHI', 4: 'CIN', 5: 'CLE', 6: 'DAL', 7: 'DEN', 8: 'DET', 9: 'GB', 10: 'TEN',
-  11: 'IND', 12: 'KC', 13: 'LV', 14: 'LA', 15: 'MIA', 16: 'MIN', 17: 'NE', 18: 'NO', 19: 'NYG', 20: 'NYJ',
-  21: 'PHI', 22: 'ARI', 23: 'PIT', 24: 'LAC', 25: 'SF', 26: 'SEA', 27: 'TB', 28: 'WAS', 29: 'CAR', 30: 'JAX',
-  33: 'BAL', 34: 'HOU',
+  1: 'ATL',
+  2: 'BUF',
+  3: 'CHI',
+  4: 'CIN',
+  5: 'CLE',
+  6: 'DAL',
+  7: 'DEN',
+  8: 'DET',
+  9: 'GB',
+  10: 'TEN',
+  11: 'IND',
+  12: 'KC',
+  13: 'LV',
+  14: 'LA',
+  15: 'MIA',
+  16: 'MIN',
+  17: 'NE',
+  18: 'NO',
+  19: 'NYG',
+  20: 'NYJ',
+  21: 'PHI',
+  22: 'ARI',
+  23: 'PIT',
+  24: 'LAC',
+  25: 'SF',
+  26: 'SEA',
+  27: 'TB',
+  28: 'WAS',
+  29: 'CAR',
+  30: 'JAX',
+  33: 'BAL',
+  34: 'HOU',
 }
 const ESPN_POS: Record<number, FantasyPos> = { 1: 'QB', 2: 'RB', 3: 'WR', 4: 'TE', 5: 'K', 16: 'DST' }
 
 const roundTotals = (t?: { pts: number; games: number }) => (t ? { pts: Math.round(t.pts * 10) / 10, games: t.games } : null)
 
 const normName = (s: string) =>
-  s.toLowerCase().replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, '').replace(/[^a-z]/g, '')
+  s
+    .toLowerCase()
+    .replace(/\b(jr|sr|ii|iii|iv|v)\b\.?/g, '')
+    .replace(/[^a-z]/g, '')
 
 interface EspnStat {
   seasonId: number
@@ -99,12 +130,7 @@ async function espnNews(): Promise<FantasyData['news']> {
   }
 }
 
-export async function buildFantasy(
-  season: number,
-  week: number,
-  currentRows: Row[],
-  lastRows: Row[],
-): Promise<FantasyData> {
+export async function buildFantasy(season: number, week: number, currentRows: Row[], lastRows: Row[]): Promise<FantasyData> {
   const [raw, news] = await Promise.all([espnPlayers(season, week), espnNews()])
   const last = lastSeasonTotals(lastRows, season - 1)
 
@@ -122,7 +148,12 @@ export async function buildFantasy(
       if (s.statSourceId === 0) actual[s.scoringPeriodId] = v
     }
     const byWeek = p.outlooks?.outlooksByWeek ?? {}
-    const outlookWeek = Math.max(0, ...Object.keys(byWeek).map(Number).filter((w) => w <= week + 1))
+    const outlookWeek = Math.max(
+      0,
+      ...Object.keys(byWeek)
+        .map(Number)
+        .filter((w) => w <= week + 1),
+    )
     const lastKey = `${normName(p.fullName)}|${pos}`
     players.push({
       id: p.id,

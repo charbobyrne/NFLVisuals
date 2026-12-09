@@ -12,15 +12,55 @@ const n = (v: string | undefined) => (v === undefined || v === '' || v === 'NA' 
 const r1 = (v: number) => Math.round(v * 10) / 10
 
 const SUM_FIELDS = [
-  'completions', 'attempts', 'passing_yards', 'passing_tds', 'passing_interceptions', 'sacks_suffered', 'passing_epa',
-  'passing_first_downs', 'passing_40',
-  'carries', 'rushing_yards', 'rushing_tds', 'rushing_first_downs', 'rushing_fumbles_lost', 'rushing_20', 'rushing_epa',
-  'receptions', 'targets', 'receiving_yards', 'receiving_tds', 'receiving_yards_after_catch', 'receiving_first_downs',
-  'receiving_20', 'target_share', 'receiving_fumbles_lost',
-  'def_tackles_solo', 'def_tackle_assists', 'def_tackles_with_assist', 'def_tackles_for_loss', 'def_sacks', 'def_qb_hits',
-  'def_interceptions', 'def_pass_defended', 'def_fumbles_forced', 'def_tds', 'fumble_recovery_opp', 'def_safeties',
-  'fg_made', 'fg_att', 'fg_missed', 'fg_blocked', 'fg_made_40_49', 'fg_made_50_59', 'fg_made_60_', 'pat_made', 'pat_att',
-  'gwfg_made', 'gwfg_att', 'fantasy_points_ppr',
+  'completions',
+  'attempts',
+  'passing_yards',
+  'passing_tds',
+  'passing_interceptions',
+  'sacks_suffered',
+  'passing_epa',
+  'passing_first_downs',
+  'passing_40',
+  'carries',
+  'rushing_yards',
+  'rushing_tds',
+  'rushing_first_downs',
+  'rushing_fumbles_lost',
+  'rushing_20',
+  'rushing_epa',
+  'receptions',
+  'targets',
+  'receiving_yards',
+  'receiving_tds',
+  'receiving_yards_after_catch',
+  'receiving_first_downs',
+  'receiving_20',
+  'target_share',
+  'receiving_fumbles_lost',
+  'def_tackles_solo',
+  'def_tackle_assists',
+  'def_tackles_with_assist',
+  'def_tackles_for_loss',
+  'def_sacks',
+  'def_qb_hits',
+  'def_interceptions',
+  'def_pass_defended',
+  'def_fumbles_forced',
+  'def_tds',
+  'fumble_recovery_opp',
+  'def_safeties',
+  'fg_made',
+  'fg_att',
+  'fg_missed',
+  'fg_blocked',
+  'fg_made_40_49',
+  'fg_made_50_59',
+  'fg_made_60_',
+  'pat_made',
+  'pat_att',
+  'gwfg_made',
+  'gwfg_att',
+  'fantasy_points_ppr',
 ] as const
 type Field = (typeof SUM_FIELDS)[number]
 
@@ -187,7 +227,16 @@ export function buildLeaders(playerRows: Row[], teamRows: Row[], season: number)
           fr: s.fumble_recovery_opp,
           td: s.def_tds,
           // Rough "splash" score used for the default order only.
-          impact: r1(tkl + s.def_tackles_for_loss * 2 + s.def_sacks * 6 + s.def_qb_hits + s.def_interceptions * 8 + s.def_pass_defended * 2 + s.def_fumbles_forced * 5 + s.def_tds * 8),
+          impact: r1(
+            tkl +
+              s.def_tackles_for_loss * 2 +
+              s.def_sacks * 6 +
+              s.def_qb_hits +
+              s.def_interceptions * 8 +
+              s.def_pass_defended * 2 +
+              s.def_fumbles_forced * 5 +
+              s.def_tds * 8,
+          ),
         }
       }),
     (x) => x.impact,
@@ -223,8 +272,22 @@ export function buildLeaders(playerRows: Row[], teamRows: Row[], season: number)
   const teams: Record<string, TeamExtra> = {}
   const team = (t: string) =>
     (teams[t] ??= {
-      games: 0, sacks: 0, sacksAllowed: 0, ints: 0, fumRec: 0, takeaways: 0, giveaways: 0, defTds: 0,
-      fgMade: 0, fgAtt: 0, fgMissed: 0, fgLong: 0, xpMade: 0, xpAtt: 0, penalties: 0, penaltyYds: 0,
+      games: 0,
+      sacks: 0,
+      sacksAllowed: 0,
+      ints: 0,
+      fumRec: 0,
+      takeaways: 0,
+      giveaways: 0,
+      defTds: 0,
+      fgMade: 0,
+      fgAtt: 0,
+      fgMissed: 0,
+      fgLong: 0,
+      xpMade: 0,
+      xpAtt: 0,
+      penalties: 0,
+      penaltyYds: 0,
     })
   for (const r of teamRows) {
     if (Number(r.season) !== season || r.season_type !== 'REG') continue
