@@ -37,6 +37,9 @@ interface Props {
   customSeeds: boolean
   onSeedDrop: SeedDrop
   onResetSeeds: () => void
+  /** Phone step flow: a lighter toolbar, and seeds are changed on the Seeds step. */
+  flow?: boolean
+  onChangeSeeds?: () => void
 }
 
 const STEP_MS = 650
@@ -296,7 +299,10 @@ export function InteractiveBracket({
   customSeeds,
   onSeedDrop,
   onResetSeeds,
+  flow,
+  onChangeSeeds,
 }: Props) {
+  const [moreTools, setMoreTools] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
   const [animating, setAnimating] = useState(false)
   const [odds, setOdds] = useState<PlayoffOdds[] | null>(null)
@@ -484,8 +490,8 @@ export function InteractiveBracket({
     <div className="ib">
       <section className="panel ib-toolbar">
         <div className="picker-head">
-          <h2>Interactive Bracket</h2>
-          {customSeeds && (
+          {!flow && <h2>Interactive Bracket</h2>}
+          {!flow && customSeeds && (
             <span className="custom-chip">
               Custom seeds
               <button className="link-btn" onClick={onResetSeeds}>
@@ -505,18 +511,33 @@ export function InteractiveBracket({
             >
               Favorites win
             </button>
-            <button className="secondary" onClick={() => fill(chalkPicks(seeds, games), 'Filled with the higher seed winning every game.')}>
-              Higher seeds win
-            </button>
-            <button className="secondary" onClick={simulate} title={`Simulate these playoffs ${RUNS.toLocaleString()} times`}>
-              Simulate {RUNS.toLocaleString()}×
-            </button>
-            <button className="secondary" onClick={() => fill({}, 'Bracket cleared.')} disabled={!picked}>
-              Reset picks
-            </button>
+            {flow && !moreTools ? (
+              <button className="secondary" onClick={() => setMoreTools(true)} aria-label="More bracket tools">
+                More…
+              </button>
+            ) : (
+              <>
+                <button
+                  className="secondary"
+                  onClick={() => fill(chalkPicks(seeds, games), 'Filled with the higher seed winning every game.')}
+                >
+                  Higher seeds win
+                </button>
+                <button className="secondary" onClick={simulate} title={`Simulate these playoffs ${RUNS.toLocaleString()} times`}>
+                  Simulate {RUNS.toLocaleString()}×
+                </button>
+                <button className="secondary" onClick={() => fill({}, 'Bracket cleared.')} disabled={!picked}>
+                  Reset picks
+                </button>
+              </>
+            )}
           </div>
         </div>
-        {phone ? (
+        {flow ? (
+          <p className="muted small ib-help">
+            Tap a team to pick it. <b>»</b> sends it further.
+          </p>
+        ) : phone ? (
           <p className="muted small ib-help">
             <b>Tap</b> a team to pick it to win. Tap <b>»</b> to send a team further, all the way to the title if you like. Use the round
             buttons to move through the bracket.
@@ -594,7 +615,12 @@ export function InteractiveBracket({
             )}
           </div>
 
-          {round === 'WC' && (
+          {round === 'WC' && flow && onChangeSeeds && (
+            <button className="link-btn bp-change-seeds" onClick={onChangeSeeds}>
+              Change who’s in or the seeds ›
+            </button>
+          )}
+          {round === 'WC' && !flow && (
             <div className="ib-hunts">
               <HuntList conf="AFC" teams={hunt('AFC')} onTap={(id) => setSheet({ kind: 'seed', teamId: id, conf: 'AFC' })} />
               <HuntList conf="NFC" teams={hunt('NFC')} onTap={(id) => setSheet({ kind: 'seed', teamId: id, conf: 'NFC' })} />

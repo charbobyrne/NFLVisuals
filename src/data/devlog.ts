@@ -32,6 +32,13 @@ export const DEVLOG: DevEntry[] = [
   {
     date: '2026-12-08',
     tag: 'Improved',
+    title: 'Interactive Bracket rebuilt for phones',
+    text: 'On phones the bracket tab is now four steps (Season, Seeds, Playoffs, Team) switched from a bar at the bottom of the screen, instead of one long page that showed the seeds three times. A summary card keeps both conferences’ seeds and your champion in view, “Favorites win the rest” fills the season in one tap, and the extra bracket tools tuck under More.',
+    tab: 'bracket',
+  },
+  {
+    date: '2026-12-08',
+    tag: 'Improved',
     title: 'Who can take which spot',
     text: 'Interactive Bracket has a seeding map: a colored fence around the teams that can still win each division, crossed by a Wild Card fence, so teams in the overlap could get in either way. Tap or drag a team and every spot it could take lights up, tagged DIV, WC or #1, here and on the seeds and brackets, with one-tap moves on phones.',
     tab: 'bracket',

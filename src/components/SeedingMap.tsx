@@ -21,6 +21,9 @@ interface Props {
   clinch: Map<string, TeamClinch>
   onSeedDrop: SeedDrop
 }
+interface MapProps extends Props {
+  conf?: Conference // controlled from outside (phone flow): one conference, no toggle
+}
 
 function Conf({ conf, seeds, ranking, clinch, onSeedDrop }: Props & { conf: Conference }) {
   const active = useActiveTeam()
@@ -135,15 +138,16 @@ function Conf({ conf, seeds, ranking, clinch, onSeedDrop }: Props & { conf: Conf
   )
 }
 
-export function SeedingMap(props: Props) {
+export function SeedingMap({ conf: fixed, ...props }: MapProps) {
   const phone = useIsPhone()
-  const [conf, setConf] = useState<Conference>('AFC')
-  const shown = phone ? [conf] : CONFERENCES
+  const [own, setConf] = useState<Conference>('AFC')
+  const conf = fixed ?? own
+  const shown = phone || fixed ? [conf] : CONFERENCES
   return (
     <section className="panel sm">
       <div className="picker-head">
         <h2 className="caps">Who can take which spot</h2>
-        {phone && (
+        {phone && !fixed && (
           <div className="seg">
             {CONFERENCES.map((c) => (
               <button
@@ -160,12 +164,19 @@ export function SeedingMap(props: Props) {
           </div>
         )}
       </div>
-      <p className="muted small sm-help">
-        Each colored fence holds the teams that can still <b>win that division</b> (DIV); the teal fence holds the teams that can still get
-        a <b>Wild Card</b> (WC). Teams where the fences overlap could get in either way. {phone ? 'Tap' : 'Tap or drag'} a team to light up
-        the teams it could replace{phone ? '' : ', here and on the seeds above'}. Numbers are current seeds (
-        <span className="sm-seed div inline">#</span> division leader).
-      </p>
+      {fixed ? (
+        <p className="muted small sm-help">
+          Fences show what each team can still win: its <b>division</b> (colored) or a <b>Wild Card</b> (teal). Tap a team to see who it
+          could replace.
+        </p>
+      ) : (
+        <p className="muted small sm-help">
+          Each colored fence holds the teams that can still <b>win that division</b> (DIV); the teal fence holds the teams that can still
+          get a <b>Wild Card</b> (WC). Teams where the fences overlap could get in either way. {phone ? 'Tap' : 'Tap or drag'} a team to
+          light up the teams it could replace{phone ? '' : ', here and on the seeds above'}. Numbers are current seeds (
+          <span className="sm-seed div inline">#</span> division leader).
+        </p>
+      )}
       <div className="sm-legend small">
         {Object.entries(DIV_COLOR).map(([d, c]) => (
           <span key={d} style={{ '--fc': c } as CSSProperties}>
@@ -178,7 +189,7 @@ export function SeedingMap(props: Props) {
       <div className="sm-confs">
         {shown.map((c) => (
           <div key={c}>
-            {!phone && <h3 className="sm-conf-title">{c}</h3>}
+            {!phone && !fixed && <h3 className="sm-conf-title">{c}</h3>}
             <Conf conf={c} {...props} />
           </div>
         ))}

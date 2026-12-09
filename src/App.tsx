@@ -12,6 +12,8 @@ import { PickemView } from './components/PickemView'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
 import { TeamPanel } from './components/TeamPanel'
 import { TeamWhatIf } from './components/TeamWhatIf'
+import { BracketPhone } from './components/BracketPhone'
+import { useIsPhone } from './lib/useMediaQuery'
 import { SeedingMap } from './components/SeedingMap'
 import { SpotProvider } from './lib/spots'
 import { TodayPanel } from './components/TodayPanel'
@@ -140,6 +142,7 @@ function App() {
   }
   const isCustom = !!(customSeeds.AFC || customSeeds.NFC)
 
+  const phone = useIsPhone()
   const pickCount = games.filter((g) => g.picked).length
   const seedingFinal = games.filter((g) => g.gameType === 'REG').every(isFinal)
 
@@ -215,7 +218,33 @@ function App() {
               simRunning={simRunning}
             />
           )}
-          {tab === 'bracket' && (
+          {tab === 'bracket' && phone && (
+            <SpotProvider value={{ seeds, clinch }}>
+              <BracketPhone
+                seasonGames={season.games}
+                games={games}
+                picks={picks}
+                onPick={onPick}
+                setPicks={setPicks}
+                week={pickerWeek}
+                weeks={weeks}
+                onWeek={setPickerWeek}
+                seeds={seeds}
+                ranking={ranking}
+                standings={standings}
+                clinch={clinch}
+                ratings={ratings}
+                sim={sim}
+                bracketPicks={bracketPicks}
+                setBracketPicks={setBracketPicks}
+                seedingFinal={seedingFinal}
+                customSeeds={isCustom}
+                onSeedDrop={setSeed}
+                onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
+              />
+            </SpotProvider>
+          )}
+          {tab === 'bracket' && !phone && (
             <>
               <div className="gd-viewtoggle pk-subtabs" role="tablist">
                 <button
@@ -237,10 +266,10 @@ function App() {
               </div>
             </>
           )}
-          {tab === 'bracket' && bracketSub === 'team' && (
+          {tab === 'bracket' && !phone && bracketSub === 'team' && (
             <TeamWhatIf seasonGames={season.games} picks={picks} standings={standings} clinch={clinch} />
           )}
-          {tab === 'bracket' && bracketSub === 'bracket' && (
+          {tab === 'bracket' && !phone && bracketSub === 'bracket' && (
             <SpotProvider value={{ seeds, clinch }}>
               <div className="dashboard">
                 <GamePicker games={season.games} picks={picks} onPick={onPick} week={pickerWeek} weeks={weeks} onWeek={setPickerWeek} />
