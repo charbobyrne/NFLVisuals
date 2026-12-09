@@ -47,7 +47,7 @@ function ClinchChance({ c, o, k }: { c: TeamClinch; o?: TeamOdds; k: 0 | 1 }) {
 
 const STATUS_TEXT: Record<Status, string> = { clinched: 'Clinched', eliminated: 'Out', alive: 'Alive' }
 
-function StatusPill({ status }: { status: Status }) {
+export function StatusPill({ status }: { status: Status }) {
   return <span className={`pill pill-${status}`}>{STATUS_TEXT[status]}</span>
 }
 
@@ -73,7 +73,7 @@ function PathText({ path, opponent }: { path: ClinchPath; opponent: string | nul
   )
 }
 
-function Scenarios({ c }: { c: TeamClinch }) {
+export function Scenarios({ c }: { c: TeamClinch }) {
   if (!c.scenarios.length) {
     const anyAlive = Object.values(c.status).some((s) => s === 'alive')
     return <span className="muted">{anyAlive ? `Can't clinch anything in Week ${c.week}` : '—'}</span>

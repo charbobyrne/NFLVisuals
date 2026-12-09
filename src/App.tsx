@@ -11,6 +11,7 @@ import { DevLog } from './components/DevLog'
 import { PickemView } from './components/PickemView'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
 import { TeamPanel } from './components/TeamPanel'
+import { TeamWhatIf } from './components/TeamWhatIf'
 import { TodayPanel } from './components/TodayPanel'
 import bundledSeason from './data/generated/season.json'
 import { TEAM_BY_ID, TEAMS } from './data/teams'
@@ -69,6 +70,7 @@ type CustomSeeds = Record<Conference, string[] | null>
 function App() {
   const [tab, setTab] = useHashTab()
   const season = SEASON
+  const [bracketSub, setBracketSub] = useLocalStorage<'bracket' | 'team'>('nflv.bracket.sub', 'bracket')
   const [picks, setPicks] = useLocalStorage<GamePicks>(`nflv.picks.${season.season}`, {})
   const [bracketPicks, setBracketPicks] = useLocalStorage<BracketPicks>(`nflv.bracket.${season.season}`, {})
   const [customSeeds, setCustomSeeds] = useLocalStorage<CustomSeeds>(`nflv.seeds.${season.season}`, {
@@ -212,6 +214,31 @@ function App() {
             />
           )}
           {tab === 'bracket' && (
+            <>
+              <div className="gd-viewtoggle pk-subtabs" role="tablist">
+                <button
+                  role="tab"
+                  aria-selected={bracketSub === 'bracket'}
+                  className={bracketSub === 'bracket' ? 'on' : ''}
+                  onClick={() => setBracketSub('bracket')}
+                >
+                  Bracket
+                </button>
+                <button
+                  role="tab"
+                  aria-selected={bracketSub === 'team'}
+                  className={bracketSub === 'team' ? 'on' : ''}
+                  onClick={() => setBracketSub('team')}
+                >
+                  Team what-if
+                </button>
+              </div>
+            </>
+          )}
+          {tab === 'bracket' && bracketSub === 'team' && (
+            <TeamWhatIf seasonGames={season.games} picks={picks} standings={standings} clinch={clinch} />
+          )}
+          {tab === 'bracket' && bracketSub === 'bracket' && (
             <>
               <div className="dashboard">
                 <GamePicker games={season.games} picks={picks} onPick={onPick} week={pickerWeek} weeks={weeks} onWeek={setPickerWeek} />

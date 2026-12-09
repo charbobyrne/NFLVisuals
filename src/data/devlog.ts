@@ -31,6 +31,13 @@ export const ML_BACKTEST: { label: string; plays: number; old: number; now: numb
 export const DEVLOG: DevEntry[] = [
   {
     date: '2026-12-08',
+    tag: 'New',
+    title: 'Team what-if',
+    text: 'A new sub tab in Interactive Bracket follows one team: its playoff, division and #1 seed odds, where it lands as a seed, what record it needs, and which other games to root for. Lock its remaining games as wins or losses (or Win out / Lose out), then see how deep it goes in the playoffs and its most likely first opponent.',
+    tab: 'bracket',
+  },
+  {
+    date: '2026-12-08',
     tag: 'Improved',
     title: 'Faster live updates on Game Day',
     text: 'Live games refresh every 10 seconds (as often as ESPN updates), and the drives and Coaches Mind reload the moment a new play shows up. Refreshing also recovers on its own after the phone sleeps or the connection drops.',
