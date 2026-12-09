@@ -7,6 +7,7 @@ import { GameDayView } from './components/GameDayView'
 import { HomeView, type HomeFocus } from './components/HomeView'
 import { InteractiveBracket } from './components/InteractiveBracket'
 import { GamePicker } from './components/GamePicker'
+import { DevLog } from './components/DevLog'
 import { PickemView } from './components/PickemView'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
 import { TeamPanel } from './components/TeamPanel'
@@ -41,12 +42,12 @@ const TABS = [
   { id: 'clinching', label: 'Clinching' },
   { id: 'bracket', label: 'Interactive Bracket' },
 ] as const
-type TabId = (typeof TABS)[number]['id'] | 'about'
+type TabId = (typeof TABS)[number]['id'] | 'about' | 'devlog'
 
 function useHashTab(): [TabId, (t: TabId) => void] {
   const read = (): TabId => {
     const h = location.hash.slice(1)
-    return h === 'about' || TABS.some((t) => t.id === h) ? (h as TabId) : 'home'
+    return h === 'about' || h === 'devlog' || TABS.some((t) => t.id === h) ? (h as TabId) : 'home'
   }
   const [tab, setTab] = useState<TabId>(read)
   useEffect(() => {
@@ -266,6 +267,14 @@ function App() {
             />
           )}
           {tab === 'about' && <AboutPage />}
+          {tab === 'devlog' && (
+            <DevLog
+              go={(t) => {
+                setTab(t)
+                window.scrollTo({ top: 0 })
+              }}
+            />
+          )}
         </main>
 
         <footer className="site-footer">
