@@ -1366,3 +1366,51 @@ body::before {
   .wi-table { font-size: 0.8rem; }
   .wi-table td, .wi-table th { padding: 0.3rem 0.25rem; }
 }
+
+/* ---------- Seeding map: who can take which spot ---------- */
+.sm { margin-top: 1rem; }
+.sm-help { margin: 0.2rem 0 0.5rem; line-height: 1.5; }
+.sm-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-bottom: 0.7rem; color: var(--muted); }
+.sm-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.sm-legend span::before { content: ''; width: 14px; height: 10px; border: 2px solid var(--fc); border-radius: 3px; }
+.sm-confs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 520px), 1fr)); gap: 1.2rem; }
+.sm-conf-title { margin: 0 0 0.9rem; font-size: 0.85rem; letter-spacing: 0.06em; color: var(--muted); }
+.sm-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-template-rows: auto auto auto; column-gap: 0.45rem; position: relative; padding-top: 0.5rem; }
+.sm-fence { position: relative; border: 2px solid var(--fc); border-radius: 12px; pointer-events: none; z-index: 0; }
+.sm-fence.div { background: color-mix(in srgb, var(--fc) 7%, transparent); }
+.sm-fence.wc { border-style: dashed; background: color-mix(in srgb, var(--fc) 6%, transparent); margin: 0 -0.2rem; }
+.sm-fence-label { position: absolute; left: 0.5rem; top: -0.62rem; padding: 0 0.3rem; background: var(--panel); color: var(--fc); font-size: 0.66rem; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; white-space: nowrap; border-radius: 4px; }
+.sm-fence.wc .sm-fence-label { top: auto; bottom: -0.62rem; left: auto; right: 0.6rem; }
+.sm-cell { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 0.3rem; padding: 0.35rem 0.3rem; min-height: 1.2rem; }
+.sm-cell.r1 { padding-top: 0.75rem; }
+.sm-cell.r2 { padding-top: 0.55rem; padding-bottom: 0.55rem; }
+.sm-cell.r3 { padding-bottom: 0.8rem; }
+.sm-chip { position: relative; display: grid; grid-template-columns: auto 1fr; grid-template-areas: 'logo abbr' 'logo rec'; align-items: center; column-gap: 0.35rem; text-align: left; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 0.3rem 0.4rem; color: var(--text); cursor: pointer; min-width: 0; transition: opacity 0.15s, box-shadow 0.15s; }
+.sm-chip .team-logo, .sm-chip img { grid-area: logo; }
+.sm-abbr { grid-area: abbr; font-weight: 700; font-size: 0.82rem; color: var(--text-h); line-height: 1.1; }
+.sm-rec { grid-area: rec; font-size: 0.68rem; color: var(--muted); line-height: 1.1; }
+.sm-seed { position: absolute; top: -0.45rem; right: -0.35rem; min-width: 1.05rem; height: 1.05rem; border-radius: 999px; background: var(--panel); border: 1px solid var(--border); font-size: 0.64rem; font-weight: 800; display: grid; place-items: center; color: var(--text-h); }
+.sm-seed.div { border-color: var(--gold); color: var(--gold); }
+.sm-seed.inline { position: static; display: inline-grid; vertical-align: middle; }
+.sm-chip.active { border-color: var(--text-h); box-shadow: 0 0 0 2px var(--text-h); }
+.sm-chip.target { border-color: var(--hl); box-shadow: 0 0 0 2px var(--hl), 0 0 14px color-mix(in srgb, var(--hl) 45%, transparent); }
+.sm-chip.dim { opacity: 0.38; }
+.sm-tag, .spot-tag { display: inline-block; font-size: 0.6rem; font-weight: 800; letter-spacing: 0.05em; color: #0b0f17; background: var(--hl); border-radius: 4px; padding: 0.05rem 0.3rem; white-space: nowrap; }
+.sm-chip .sm-tag { position: absolute; right: 0.45rem; top: 50%; transform: translateY(-50%); z-index: 2; }
+.sm-out { margin-top: 0.9rem; }
+.sm-actions { margin-top: 0.8rem; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; padding: 0.55rem 0.65rem; }
+.sm-actions-head { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.4rem; font-size: 0.88rem; }
+.sm-actions-head .link-btn { margin-left: auto; }
+.sm-moves { display: flex; flex-direction: column; gap: 0.35rem; }
+.sm-move { display: flex; align-items: center; gap: 0.5rem; text-align: left; background: var(--panel); color: var(--text); border: 1px solid var(--hl); border-radius: 8px; padding: 0.4rem 0.55rem; font-size: 0.85rem; min-height: 40px; }
+/* Seed slots a dragged / tapped team could take over */
+.spot-hint { position: relative; outline: 2px solid var(--hl) !important; outline-offset: -2px; box-shadow: 0 0 12px color-mix(in srgb, var(--hl) 40%, transparent); background-color: color-mix(in srgb, var(--hl) 12%, transparent) !important; }
+.spot-hint > .spot-tag { position: absolute; top: -0.45rem; right: 0.4rem; z-index: 3; }
+@media (max-width: 640px) {
+  .sm-grid { column-gap: 0.25rem; }
+  .sm-chip { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'logo' 'abbr' 'rec'; justify-items: center; text-align: center; padding: 0.3rem 0.15rem; }
+  .sm-abbr { font-size: 0.76rem; }
+  .sm-chip .sm-tag { right: auto; top: auto; bottom: -0.5rem; left: 50%; transform: translateX(-50%); }
+  .sm-fence-label { font-size: 0.58rem; left: 0.25rem; padding: 0 0.15rem; }
+  .sm-cell { padding-left: 0.15rem; padding-right: 0.15rem; }
+}

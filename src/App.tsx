@@ -12,6 +12,8 @@ import { PickemView } from './components/PickemView'
 import { PlayoffSidebar } from './components/PlayoffSidebar'
 import { TeamPanel } from './components/TeamPanel'
 import { TeamWhatIf } from './components/TeamWhatIf'
+import { SeedingMap } from './components/SeedingMap'
+import { SpotProvider } from './lib/spots'
 import { TodayPanel } from './components/TodayPanel'
 import bundledSeason from './data/generated/season.json'
 import { TEAM_BY_ID, TEAMS } from './data/teams'
@@ -239,7 +241,7 @@ function App() {
             <TeamWhatIf seasonGames={season.games} picks={picks} standings={standings} clinch={clinch} />
           )}
           {tab === 'bracket' && bracketSub === 'bracket' && (
-            <>
+            <SpotProvider value={{ seeds, clinch }}>
               <div className="dashboard">
                 <GamePicker games={season.games} picks={picks} onPick={onPick} week={pickerWeek} weeks={weeks} onWeek={setPickerWeek} />
                 <TodayPanel
@@ -256,6 +258,7 @@ function App() {
                 />
                 <PlayoffSidebar seeds={seeds} ranking={ranking} clinch={clinch} sim={sim} onSeedDrop={setSeed} />
               </div>
+              <SeedingMap seeds={seeds} ranking={ranking} clinch={clinch} onSeedDrop={setSeed} />
               <h2 className="section-title">Pick every playoff game</h2>
               <InteractiveBracket
                 seeds={seeds}
@@ -269,7 +272,7 @@ function App() {
                 onSeedDrop={setSeed}
                 onResetSeeds={() => setCustomSeeds({ AFC: null, NFC: null })}
               />
-            </>
+            </SpotProvider>
           )}
           {tab === 'fantasy' && <FantasyView games={season.games} />}
           {tab === 'facts' && <FactsView games={season.games} />}

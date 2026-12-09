@@ -1,7 +1,8 @@
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { CONFERENCES } from '../data/teams'
 import { clinchMarker, type TeamClinch } from '../lib/clinching'
 import { useTeamDrop } from '../lib/dnd'
+import { useSpotHint } from '../lib/spots'
 import type { SimResult } from '../lib/simulate'
 import { formatWLT } from '../lib/standings'
 import { useIsPhone } from '../lib/useMediaQuery'
@@ -15,14 +16,21 @@ interface RowProps {
   odds?: number
   onDrop?: (teamId: string) => void
   editOptions?: PlayoffSeed[] // conference teams, when editing
+  hintConf?: Conference // seed rows: show DIV / WC / #1 while a team is dragged or tapped
 }
 
-function Row({ s, marker, odds, onDrop, editOptions }: RowProps) {
+function Row({ s, marker, odds, onDrop, editOptions, hintConf }: RowProps) {
   const { over, dropProps } = useTeamDrop(onDrop)
+  const hint = useSpotHint(hintConf, hintConf ? s.seed : undefined)
   const { team, record } = s.standing
   const sub = s.divisionWinner ? `${team.conference} ${team.division} leader` : s.seed <= 7 ? 'Wild Card' : ''
   return (
-    <div className={`ps-row ${marker === 'e' ? 'eliminated' : ''} ${over ? 'drag-over' : ''}`} {...dropProps}>
+    <div
+      className={`ps-row ${marker === 'e' ? 'eliminated' : ''} ${over ? 'drag-over' : ''} ${hint ? 'spot-hint' : ''}`}
+      style={hint ? ({ '--hl': hint.color } as CSSProperties) : undefined}
+      {...dropProps}
+    >
+      {hint && <span className="spot-tag">{hint.label}</span>}
       <span className={`ps-seed ${s.divisionWinner ? 'gold' : ''}`}>{s.seed}</span>
       <TeamChip teamId={team.id} size={26} label="none" />
       <div className="ps-info">
@@ -95,6 +103,7 @@ export function PlayoffSidebar({ seeds, ranking, clinch, sim, onSeedDrop }: Prop
             odds={odds(s.standing.team.id)}
             onDrop={(teamId) => onSeedDrop(conf, s.seed, teamId)}
             editOptions={editing ? ranking[conf] : undefined}
+            hintConf={conf}
           />
         ))}
       </div>

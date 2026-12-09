@@ -1,4 +1,5 @@
 import { useState, type DragEvent } from 'react'
+import { setActiveTeam } from './spots'
 
 const TYPE = 'application/x-nfl-team'
 
@@ -15,7 +16,10 @@ export function teamDragProps(teamId: string) {
       e.dataTransfer.setData(TYPE, teamId)
       e.dataTransfer.setData('text/plain', teamId)
       e.dataTransfer.effectAllowed = 'move'
+      // Light up the seed slots this team could take (after the drag image is taken).
+      setTimeout(() => setActiveTeam(teamId))
     },
+    onDragEnd: () => setActiveTeam(null),
   }
 }
 

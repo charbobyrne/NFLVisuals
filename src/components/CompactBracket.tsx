@@ -1,6 +1,8 @@
 import { formatWLT } from '../lib/standings'
 import { buildBracket, type BracketPicks, type Matchup } from '../lib/bracket'
 import { useTeamDrop } from '../lib/dnd'
+import { useSpotHint } from '../lib/spots'
+import type { CSSProperties } from 'react'
 import type { Conference, Game, PlayoffSeed } from '../types'
 import { TeamChip } from './TeamChip'
 import { TeamLogo } from './TeamLogo'
@@ -13,15 +15,22 @@ interface SlotProps {
   align: 'left' | 'right'
   onDrop?: (teamId: string) => void // set when this slot is a seed position
   records?: boolean
+  conf?: Conference
 }
 
-function Slot({ seed, m, align, onDrop, records }: SlotProps) {
+function Slot({ seed, m, align, onDrop, records, conf }: SlotProps) {
   const { over, dropProps } = useTeamDrop(onDrop)
+  const hint = useSpotHint(onDrop ? conf : undefined, seed?.seed)
   if (!seed) return <div className="cb-slot tbd">TBD</div>
   const id = seed.standing.team.id
   const state = m.winner ? (m.winner.standing.team.id === id ? 'won' : 'lost') : ''
   return (
-    <div className={`cb-slot ${align} ${state} ${onDrop ? 'droppable' : ''} ${over ? 'drag-over' : ''}`} {...dropProps}>
+    <div
+      className={`cb-slot ${align} ${state} ${onDrop ? 'droppable' : ''} ${over ? 'drag-over' : ''} ${hint ? 'spot-hint' : ''}`}
+      style={hint ? ({ '--hl': hint.color } as CSSProperties) : undefined}
+      {...dropProps}
+    >
+      {hint && <span className="spot-tag">{hint.label}</span>}
       <span className="cb-seed">{seed.seed}</span>
       <TeamChip teamId={id} />
       {records && <span className="cb-rec">{formatWLT(seed.standing.record)}</span>}
@@ -56,8 +65,8 @@ function Col({
       <div className="cb-games">
         {matchups.map((m) => (
           <div key={m.slot} className={`cb-matchup ${m.winner ? 'decided' : ''}`}>
-            <Slot seed={m.top} m={m} align={align} onDrop={dropFor(m, m.top, true)} records={records} />
-            <Slot seed={m.bottom} m={m} align={align} onDrop={dropFor(m, m.bottom, false)} records={records} />
+            <Slot seed={m.top} m={m} align={align} onDrop={dropFor(m, m.top, true)} records={records} conf={conf} />
+            <Slot seed={m.bottom} m={m} align={align} onDrop={dropFor(m, m.bottom, false)} records={records} conf={conf} />
           </div>
         ))}
       </div>

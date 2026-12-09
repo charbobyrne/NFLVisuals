@@ -31,6 +31,13 @@ export const ML_BACKTEST: { label: string; plays: number; old: number; now: numb
 export const DEVLOG: DevEntry[] = [
   {
     date: '2026-12-08',
+    tag: 'Improved',
+    title: 'Who can take which spot',
+    text: 'Interactive Bracket has a seeding map: a colored fence around the teams that can still win each division, crossed by a Wild Card fence, so teams in the overlap could get in either way. Tap or drag a team and every spot it could take lights up, tagged DIV, WC or #1, here and on the seeds and brackets, with one-tap moves on phones.',
+    tab: 'bracket',
+  },
+  {
+    date: '2026-12-08',
     tag: 'New',
     title: 'Team what-if',
     text: 'A new sub tab in Interactive Bracket follows one team: its playoff, division and #1 seed odds, where it lands as a seed, what record it needs, and which other games to root for. Lock its remaining games as wins or losses (or Win out / Lose out), then see how deep it goes in the playoffs and its most likely first opponent.',

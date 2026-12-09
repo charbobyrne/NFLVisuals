@@ -16,6 +16,7 @@ import {
   type Round,
 } from '../lib/bracket'
 import { teamDragProps, useTeamDrop } from '../lib/dnd'
+import { useSpotHint } from '../lib/spots'
 import { matchupProb } from '../lib/ratings'
 import { useIsPhone } from '../lib/useMediaQuery'
 import { formatWLT } from '../lib/standings'
@@ -65,6 +66,9 @@ interface SlotProps {
 
 function Slot({ m, s, isTop, prob, onPick, onDropTeam, onMore }: SlotProps) {
   const { over, dropProps } = useTeamDrop(m.locked ? undefined : (id) => onDropTeam(m, s, isTop, id))
+  // Seed positions: Wild Card games and the #1 seed's bye.
+  const seedSlot = !m.locked && (m.round === 'WC' || (m.round === 'DIV' && isTop && s?.seed === 1))
+  const hint = useSpotHint(seedSlot ? (m.slot.slice(0, 3) as Conference) : undefined, s?.seed)
   if (!s) {
     return (
       <div className={`ib-slot tbd ${over ? 'drag-over' : ''}`} {...dropProps}>
@@ -79,14 +83,15 @@ function Slot({ m, s, isTop, prob, onPick, onDropTeam, onMore }: SlotProps) {
     <div
       role="button"
       tabIndex={0}
-      className={`ib-slot ${state} ${canPick ? 'pickable' : ''} ${over ? 'drag-over' : ''}`}
-      style={{ '--team': t.color } as CSSProperties}
+      className={`ib-slot ${state} ${canPick ? 'pickable' : ''} ${over ? 'drag-over' : ''} ${hint ? 'spot-hint' : ''}`}
+      style={{ '--team': t.color, '--hl': hint?.color } as CSSProperties}
       onClick={() => canPick && onPick(m, t.id)}
       onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && canPick && (e.preventDefault(), onPick(m, t.id))}
       title={canPick ? `Click to pick ${t.name} · drag to a later round to advance them` : t.fullName}
       {...(onMore ? {} : teamDragProps(t.id))}
       {...(onMore ? {} : dropProps)}
     >
+      {hint && <span className="spot-tag">{hint.label}</span>}
       <span className="ib-seed">{s.seed}</span>
       <TeamLogo team={t} size={26} title={false} />
       <span className="ib-name">
