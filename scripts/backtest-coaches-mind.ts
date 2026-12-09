@@ -6,11 +6,15 @@
 //
 // pbpCacheDir (optional) holds <season>.json files of plays to skip downloading.
 
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { bucketPredict, groupOf, predictCall, tableShares, type CallGroup, type Prediction } from '../src/lib/callModel.ts'
 import type { PlayModelData } from '../src/lib/playModel.ts'
 import { buildPlayCalling, fetchPlays, type Call, type Play } from './build/playCalling.ts'
-import { buildRows, trainModels, type Row } from './build/playModel.ts'
+import { buildAvailability, fetchAvailabilityData } from './build/availability.ts'
+import { buildRows, trainModels, type Algo, type Row } from './build/playModel.ts'
+
+type Raw = Record<string, string>[]
+const revive = (j: { snaps: [number, Raw][]; injuries: [number, Raw][] }) => ({ snaps: new Map(j.snaps), injuries: new Map(j.injuries) })
 
 const test = Number(process.argv[2] ?? new Date().getFullYear())
 const cache = process.argv[3]
@@ -22,8 +26,18 @@ for (const s of seasons) {
   bySeason.set(s, f && existsSync(f) ? JSON.parse(readFileSync(f, 'utf8')) : await fetchPlays(s))
 }
 
+const avData =
+  cache && existsSync(`${cache}/avail.json`)
+    ? revive(JSON.parse(readFileSync(`${cache}/avail.json`, 'utf8')))
+    : await fetchAvailabilityData(seasons)
+if (cache && !existsSync(`${cache}/avail.json`))
+  writeFileSync(`${cache}/avail.json`, JSON.stringify({ snaps: [...avData.snaps], injuries: [...avData.injuries] }))
+const { missing, availability } = buildAvailability(seasons, avData)
+console.log('chance to play by status:', availability.pPlay)
+const useAvail = process.env.NO_AVAIL ? undefined : missing
+
 let t = Date.now()
-const { rows } = buildRows(seasons, bySeason)
+const { rows } = buildRows(seasons, bySeason, useAvail)
 console.log(`rows: ${rows.length} (${(Date.now() - t) / 1000}s)`)
 // The old model: league table from the training seasons, team tendencies from the test season.
 const pc = buildPlayCalling(
@@ -35,7 +49,7 @@ for (const r of rows) r.ctx.table = tableShares(r.ctx, pc)
 const train = rows.filter((r) => r.season < test)
 const held = rows.filter((r) => r.season === test && r.call)
 t = Date.now()
-const models = trainModels(train)
+const models = trainModels(train, (process.env.ALGO as Algo) ?? 'logit')
 console.log(`trained on ${train.length} rows (${(Date.now() - t) / 1000}s)`)
 const model = { ...models, teams: {}, qbs: {} } as unknown as PlayModelData
 

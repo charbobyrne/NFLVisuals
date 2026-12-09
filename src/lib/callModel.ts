@@ -14,7 +14,8 @@ import {
   runModel,
   winProb,
   type DefFactors,
-  type LogitModel,
+  type AnyModel,
+  type Missing,
   type ModelCtx,
   type PlayModelData,
   type TeamFactors,
@@ -195,6 +196,9 @@ export interface CallExtras {
   passer: string | null
   /** This offense's pass rate over expected so far in the game (shrunk). */
   gameOe: number
+  /** Expected missing share of each group (offense's, and the defense's), from the injury report. */
+  missOff?: Missing
+  missDef?: Missing
 }
 
 const ZERO_OFF: TeamFactors = { proe: 0, deep: 0, go: 0, passEpa: 0, rushEpa: 0 }
@@ -228,6 +232,8 @@ export function contextFor(s: Situation, offense: string, model: PlayModelData, 
     backupQb: !!(passer && starter && passer !== starter && (model.qbs[starter]?.n ?? 0) >= 100),
     gameOe: ex.gameOe,
     table: pc ? tableShares(s, pc) : undefined,
+    missOff: ex.missOff,
+    missDef: ex.missDef,
   }
 }
 
@@ -322,6 +328,22 @@ function describe(f: string, c: ModelCtx, offense: string, defense: string, wp: 
     case 'situation go rate':
     case 'situation fg rate':
       return null
+    case 'WRs missing':
+    case 'TEs missing':
+    case 'RBs missing':
+    case 'OL missing': {
+      const g = ({ 'WRs missing': 'wr', 'TEs missing': 'te', 'RBs missing': 'rb', 'OL missing': 'ol' } as const)[f]
+      const v = c.missOff?.[g] ?? 0
+      return v >= 0.15
+        ? `${offense} missing about ${pctT(v)} of their usual ${{ wr: 'receiver', te: 'tight end', rb: 'running back', ol: 'offensive line' }[g]} snaps`
+        : null
+    }
+    case 'their DBs missing':
+    case 'their front missing': {
+      const g = f === 'their DBs missing' ? 'db' : 'front'
+      const v = c.missDef?.[g] ?? 0
+      return v >= 0.15 ? `${defense} missing about ${pctT(v)} of their usual ${g === 'db' ? 'secondary' : 'front seven'} snaps` : null
+    }
     case 'game proe':
       return Math.abs(c.gameOe) < 0.03 ? null : `${offense} ${c.gameOe > 0 ? 'passing' : 'running'} more than usual in this game`
     case 'wind':
@@ -339,7 +361,7 @@ function describe(f: string, c: ModelCtx, offense: string, defense: string, wp: 
 }
 
 /** The few features that pushed hardest toward class `a` over class `b`. */
-function why(m: LogitModel, x: number[], a: number, b: number, say: (f: string) => string | null, n = 3): string[] {
+function why(m: AnyModel, x: number[], a: number, b: number, say: (f: string) => string | null, n = 3): string[] {
   const ca = contributions(m, x, a)
   const cb = contributions(m, x, b)
   const ranked = FEATURES.map((f, i) => ({ f, v: ca[i] - cb[i] }))

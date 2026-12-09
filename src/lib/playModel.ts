@@ -26,6 +26,42 @@ export interface DefFactors {
   rushEpa: number
 }
 
+export type AvailGroup = 'wr' | 'te' | 'rb' | 'ol' | 'db' | 'front'
+
+/** A regular for a team's next game: usual snap share in his group, and the injury report. */
+export interface AvailPlayer {
+  name: string
+  short: string // "C.Lamb", as in play text
+  pos: string
+  group: AvailGroup
+  share: number // usual share of snaps (0-1) over the team's recent games
+  status: 'Out' | 'Doubtful' | 'Questionable' | null
+  missedLast: boolean // didn't play the team's last game
+}
+
+export interface Availability {
+  /** How often regulars took a snap, by injury report status (learned from past seasons). */
+  pPlay: { Out: number; Doubtful: number; Questionable: number; none: number; missedLast: number }
+  teams: Record<string, { week: number; players: AvailPlayer[] }>
+}
+
+/** Chance a regular plays: 1 once he's shown up in this game's plays, else from the report. */
+export function playChance(pl: AvailPlayer, pPlay: Availability['pPlay'], seen: boolean): number {
+  if (seen) return 1
+  if (pl.status) return pPlay[pl.status]
+  return pl.missedLast ? pPlay.missedLast : pPlay.none
+}
+
+/** Share of each group's usual snaps expected to be missing (0 = everyone playing). */
+export interface Missing {
+  wr: number
+  te: number
+  rb: number
+  ol: number
+  db: number
+  front: number
+}
+
 export interface ModelCtx {
   down: number
   distance: number
@@ -48,6 +84,9 @@ export interface ModelCtx {
   gameOe: number
   /** What NFL offenses did in this exact situation bucket (playcalling.json): pass share of snaps, go and FG share on 4th down. */
   table?: { pass: number; go: number; fg: number }
+  /** Missing share of the offense's skill groups and line, and of the defense's back seven. */
+  missOff?: Missing
+  missDef?: Missing
 }
 
 export interface LogitModel {
@@ -58,16 +97,58 @@ export interface LogitModel {
   w: number[][]
 }
 
+/** Gradient-boosted trees (scripts/build/trees.ts). Per class: trees as flat node arrays; f = -1 marks a leaf. */
+export interface TreeModel {
+  kind: 'trees'
+  classes: string[]
+  /** Starting score per boosted class (binary: one score for the second class). */
+  base: number[]
+  /** trees[k][i]: f = feature, t = threshold (left if x <= t), l/r = children, v = node value (leaf output; inner = what it would output). */
+  trees: { f: number[]; t: number[]; l: number[]; r: number[]; v: number[] }[][]
+}
+
+export type Model = LogitModel | TreeModel
+const isTrees = (m: Model): m is TreeModel => (m as TreeModel).kind === 'trees'
+
+/** Raw scores per boosted class, and (optionally) each feature's share of them (path attribution). */
+function treeScores(m: TreeModel, x: number[], contrib?: number[][]): number[] {
+  return m.trees.map((list, k) => {
+    let s = m.base[k]
+    for (const t of list) {
+      let node = 0
+      while (t.f[node] >= 0) {
+        const next = x[t.f[node]] <= t.t[node] ? t.l[node] : t.r[node]
+        if (contrib) contrib[k][t.f[node]] += t.v[next] - t.v[node]
+        node = next
+      }
+      s += t.v[node]
+      if (contrib) contrib[k][x.length] += t.v[0] // the root's share isn't any feature's
+    }
+    return s
+  })
+}
+
+/** Average of several models' class probabilities (an ensemble). */
+export interface Blend {
+  kind: 'blend'
+  classes: string[]
+  parts: Model[]
+}
+
 export interface PlayModelData {
   trainedOn: string // "2023–2026 wk 13"
   plays: number
   wp: LogitModel
-  fourth: LogitModel // go | punt | fg
-  pass: LogitModel // run | pass
-  deep: LogitModel // short | deep
+  fourth: AnyModel // go | punt | fg
+  pass: AnyModel // run | pass
+  deep: AnyModel // short | deep
+  /** What each decision model is: 'logit', 'trees' or 'blend'. */
+  kinds?: Record<string, string>
   /** Backtest on held-out games: how often the top call was right. */
   backtest: { season: number; weeks: string; plays: number; acc: number; oldAcc: number; fourthAcc: number; oldFourthAcc: number }
   teams: Record<string, { off: TeamFactors; def: DefFactors; qb: string | null }>
+  /** Regulars and their chances to play the next game. */
+  availability?: Availability
   /** QBs by nflverse short name ("T.Lawrence"): EPA per dropback over average (shrunk), dropbacks. */
   qbs: Record<string, { epa: number; n: number; team: string }>
 }
@@ -174,6 +255,12 @@ export const FEATURES = [
   'last 3 min·down 17+',
   'last 3 min·up 9+',
   'last 3 min·down 1–8',
+  'WRs missing',
+  'TEs missing',
+  'RBs missing',
+  'OL missing',
+  'their DBs missing',
+  'their front missing',
 ]
 
 /** The features every decision model reads. `wp` = offense's win chance. */
@@ -245,14 +332,38 @@ export function features(c: ModelCtx, wp: number): number[] {
     end3 * (diff <= -17 ? 1 : 0),
     end3 * (diff >= 9 ? 1 : 0),
     end3 * (diff < 0 && diff >= -8 ? 1 : 0),
+    c.missOff?.wr ?? 0,
+    c.missOff?.te ?? 0,
+    c.missOff?.rb ?? 0,
+    c.missOff?.ol ?? 0,
+    c.missDef?.db ?? 0,
+    c.missDef?.front ?? 0,
   ]
 }
 
+export type AnyModel = Model | Blend
+
 /** Class probabilities from a fitted model. */
-export function runModel(m: LogitModel, x: number[]): number[] {
-  const z = m.w.map((row) => {
+export function runModel(m: AnyModel, x: number[]): number[] {
+  if ((m as Blend).kind === 'blend') {
+    const parts = (m as Blend).parts.map((p) => runModel(p, x))
+    return parts[0].map((_, k) => parts.reduce((a, p) => a + p[k], 0) / parts.length)
+  }
+  if (isTrees(m as Model)) {
+    const s = treeScores(m as TreeModel, x)
+    if (s.length === 1) {
+      const p = 1 / (1 + Math.exp(-s[0]))
+      return [1 - p, p]
+    }
+    const top = Math.max(...s)
+    const e = s.map((v) => Math.exp(v - top))
+    const sum = e.reduce((a, b) => a + b, 0)
+    return e.map((v) => v / sum)
+  }
+  const lm = m as LogitModel
+  const z = lm.w.map((row) => {
     let s = row[row.length - 1]
-    for (let i = 0; i < x.length; i++) s += row[i] * ((x[i] - m.mean[i]) / m.std[i])
+    for (let i = 0; i < x.length; i++) s += row[i] * ((x[i] - lm.mean[i]) / lm.std[i])
     return s
   })
   const top = Math.max(...z)
@@ -261,9 +372,22 @@ export function runModel(m: LogitModel, x: number[]): number[] {
   return e.map((v) => v / sum)
 }
 
-/** How much each feature pushed class `k` up (vs the baseline class), for explanations. */
-export function contributions(m: LogitModel, x: number[], k: number): number[] {
-  return x.map((v, i) => m.w[k][i] * ((v - m.mean[i]) / m.std[i]))
+/** How much each feature pushed class `k`'s score up (relative to class 0), for explanations. */
+export function contributions(m: AnyModel, x: number[], k: number): number[] {
+  if ((m as Blend).kind === 'blend') {
+    const parts = (m as Blend).parts.map((p) => contributions(p, x, k))
+    return x.map((_, i) => parts.reduce((a, p) => a + p[i], 0) / parts.length)
+  }
+  if (isTrees(m as Model)) {
+    const t = m as TreeModel
+    const c = t.trees.map(() => Array(x.length + 1).fill(0))
+    treeScores(t, x, c)
+    // Binary: one score for class 1. Multiclass: class k's score minus class 0's.
+    if (t.trees.length === 1) return x.map((_, i) => (k === 1 ? c[0][i] : -c[0][i]))
+    return x.map((_, i) => c[k][i] - c[0][i])
+  }
+  const lm = m as LogitModel
+  return x.map((v, i) => lm.w[k][i] * ((v - lm.mean[i]) / lm.std[i]))
 }
 
 export function winProb(m: LogitModel, c: ModelCtx): number {

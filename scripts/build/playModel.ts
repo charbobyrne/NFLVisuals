@@ -21,6 +21,7 @@ import { bucketPredict, groupOf, predictCall, tableShares } from '../../src/lib/
 import type { PlayCallingData } from '../../src/lib/playCallingTypes.ts'
 import type { PlayModelData } from '../../src/lib/playModel.ts'
 import { callOf, type Call, type Play } from './playCalling.ts'
+import { fitTrees } from './trees.ts'
 
 export interface Row {
   season: number
@@ -128,7 +129,12 @@ export interface Rolling {
 }
 
 /** Walk the seasons in order, building one row per snap with only what was known before it. */
-export function buildRows(seasons: number[], bySeason: Map<number, Play[]>): Rolling {
+export function buildRows(
+  seasons: number[],
+  bySeason: Map<number, Play[]>,
+  /** season|week|team -> missing share by group, from snap counts. */
+  missing?: Map<string, Missing>,
+): Rolling {
   const rows: Row[] = []
   let off = new Map<string, Acc>()
   let def = new Map<string, Acc>()
@@ -195,6 +201,8 @@ export function buildRows(seasons: number[], bySeason: Map<number, Play[]>): Rol
           qbEpa: qbVal(passer),
           backupQb: !!(passer && starter && passer !== starter && qbN >= 100),
           gameOe: g.s / (g.n + 12),
+          missOff: missing?.get(`${season}|${week}|${p.posteam}`),
+          missDef: missing?.get(`${season}|${week}|${p.defteam}`),
         }
         if (Number(p.qtr) <= 4 && [ctx.distance, ctx.yardsToEndzone, ctx.gameSecs, ctx.scoreDiff].every((v) => !Number.isNaN(v)))
           rows.push({
@@ -344,7 +352,24 @@ export function fit(X: number[][], y: number[], classes: string[], opts: { l2?: 
 }
 
 /** Fit all four models on these rows. */
-export function trainModels(rows: Row[]) {
+export type Algo = 'logit' | 'trees' | 'blend'
+
+/** Fit with one algorithm: logistic regression, boosted trees, or the average of both. */
+function fitWith(
+  algo: Algo,
+  X: number[][],
+  y: number[],
+  classes: string[],
+  logit: Parameters<typeof fit>[3],
+  trees: Parameters<typeof fitTrees>[3],
+): AnyModel {
+  if (algo === 'logit') return fit(X, y, classes, logit)
+  if (algo === 'trees') return fitTrees(X, y, classes, trees)
+  return { kind: 'blend', classes, parts: [fit(X, y, classes, logit), fitTrees(X, y, classes, trees)] }
+}
+
+/** Fit the win-probability model and the three decision models on these rows. */
+export function trainModels(rows: Row[], algo: Algo = 'logit') {
   const wpRows = rows.filter((r) => r.win != null)
   const wp = fit(
     wpRows.map((r) => wpFeatures(r.ctx)),
@@ -356,23 +381,31 @@ export function trainModels(rows: Row[]) {
   const cache = new Map<Row, number[]>()
   const feat = (r: Row) => cache.get(r) ?? cache.set(r, features(r.ctx, winProb(wp, r.ctx))).get(r)!
   const fourthRows = rows.filter((r) => r.ctx.down === 4 && r.call && r.call !== 'kneel' && r.call !== 'spike')
-  const fourth = fit(
+  const fourth = fitWith(
+    algo,
     fourthRows.map(feat),
     fourthRows.map((r) => (r.call === 'punt' ? 1 : r.call === 'fg' ? 2 : 0)),
     ['go', 'punt', 'fg'],
     { epochs: 12, l2: 3e-4 },
+    { rounds: 120, depth: 3, lr: 0.08, minHess: 5 },
   )
   const snapRows = rows.filter((r) => r.call === 'run' || isPassCall(r.call))
-  const pass = fit(
+  const pass = fitWith(
+    algo,
     snapRows.map(feat),
     snapRows.map((r) => (isPassCall(r.call) ? 1 : 0)),
     ['run', 'pass'],
+    {},
+    { rounds: 160, depth: 4 },
   )
   const deepRows = rows.filter((r) => r.call === 'passShort' || r.call === 'passDeep')
-  const deep = fit(
+  const deep = fitWith(
+    algo,
     deepRows.map(feat),
     deepRows.map((r) => (r.call === 'passDeep' ? 1 : 0)),
     ['short', 'deep'],
+    {},
+    { rounds: 100, depth: 3 },
   )
   return { wp, fourth, pass, deep }
 }
@@ -411,15 +444,29 @@ export function scoreRows(held: Row[], pc: PlayCallingData, models: ReturnType<t
  * The site's model: backtest on the latest season with enough plays (trained only on
  * the seasons before it), then train on everything for the live predictions.
  */
-export function buildPlayModel(seasons: number[], bySeason: Map<number, Play[]>, pc: PlayCallingData, current: number): PlayModelData {
-  const { rows, final } = buildRows(seasons, bySeason)
+export function buildPlayModel(
+  seasons: number[],
+  bySeason: Map<number, Play[]>,
+  pc: PlayCallingData,
+  current: number,
+  avail?: { missing: Map<string, Missing>; availability: Availability },
+  algo: Algo = 'trees',
+): PlayModelData {
+  const { rows, final } = buildRows(seasons, bySeason, avail?.missing)
   for (const r of rows) r.ctx.table = tableShares(r.ctx, pc)
   const regPlays = (s: number) => rows.filter((r) => r.season === s).length
   const test = regPlays(current) >= 3000 ? current : current - 1
   const held = rows.filter((r) => r.season === test)
   const weeks = held.map((r) => r.week)
-  const bt = scoreRows(held, pc, trainModels(rows.filter((r) => r.season < test)))
-  const models = trainModels(rows)
+  const bt = scoreRows(
+    held,
+    pc,
+    trainModels(
+      rows.filter((r) => r.season < test),
+      algo,
+    ),
+  )
+  const models = trainModels(rows, algo)
   const last = rows.at(-1)!
   const teams: PlayModelData['teams'] = {}
   for (const [t, off] of final.off) teams[t] = { off: round(off), def: round(final.def.get(t)!), qb: final.starter.get(t) ?? null }
@@ -429,9 +476,11 @@ export function buildPlayModel(seasons: number[], bySeason: Map<number, Play[]>,
     trainedOn: `${seasons[0]}–${last.season} week ${last.week}`,
     plays: rows.length,
     ...models,
+    kinds: { fourth: algo, pass: algo, deep: algo },
     backtest: { season: test, weeks: `${Math.min(...weeks)}–${Math.max(...weeks)}`, ...bt },
     teams,
     qbs,
+    availability: avail?.availability,
   }
 }
 

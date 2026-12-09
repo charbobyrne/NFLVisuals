@@ -8,8 +8,9 @@ import {
   CALL_LABEL,
   GROUP_LABEL,
   PLAY_CALLING,
-  PLAY_MODEL,
   gradeGame,
+  teamAvailability,
+  usePlayModel,
   needs,
   nextSnap,
   type CallGroup,
@@ -20,6 +21,7 @@ import {
 } from '../lib/coachesMind'
 import { GAME_WEATHER } from '../data/context'
 import type { Drive, LiveGame } from '../lib/espnLive'
+import type { PlayModelData } from '../lib/playModel'
 import type { Game } from '../types'
 import { TeamLogo } from './TeamLogo'
 
@@ -27,19 +29,26 @@ const pct = (x: number) => `${Math.round(x * 100)}%`
 const CALL_ORDER: CallType[] = ['run', 'passShort', 'passDeep', 'punt', 'fg', 'kneel', 'spike']
 
 function useMind(game: LiveGame, drives: Drive[], ours?: Game) {
+  const model = usePlayModel()
+  const seen = useMemo(() => drives.flatMap((d) => d.plays.map((p) => p.text)).join(' | '), [drives])
   // The pregame line and the wind feed the trained models (wind is only known after the game, or 0 indoors).
   const wind = game.indoor ? 0 : ours ? (GAME_WEATHER.games[ours.id]?.wind ?? null) : null
-  const ids: GameIds = {
-    away: game.away.team,
-    home: game.home.team,
-    awayEspn: game.away.espnId,
-    homeEspn: game.home.espnId,
-    spread: ours?.spread ?? 0,
-    wind,
-  }
-  const { graded, state } = useMemo(() => gradeGame(drives, ids), [drives, ids.away, ids.home, ids.spread, ids.wind]) // eslint-disable-line react-hooks/exhaustive-deps
-  const next = useMemo(() => nextSnap(drives, game, ids, state), [drives, game, state]) // eslint-disable-line react-hooks/exhaustive-deps
-  return { graded, next }
+  const ids = useMemo<GameIds>(
+    () => ({
+      away: game.away.team,
+      home: game.home.team,
+      awayEspn: game.away.espnId,
+      homeEspn: game.home.espnId,
+      spread: ours?.spread ?? 0,
+      wind,
+      week: ours?.week,
+      seen,
+    }),
+    [game.away.team, game.home.team, game.away.espnId, game.home.espnId, ours?.spread, ours?.week, wind, seen],
+  )
+  const { graded, state } = useMemo(() => gradeGame(drives, ids, model), [drives, ids, model])
+  const next = useMemo(() => nextSnap(drives, game, ids, state, model), [drives, game, ids, state, model])
+  return { graded, next, model, ids }
 }
 
 /** The second most likely call group, for "· Run 30%". */
@@ -151,9 +160,72 @@ function Situation({ n, game }: { n: NextUp; game: LiveGame }) {
   )
 }
 
-function Pattern({ team }: { team: string }) {
+type AvailList = NonNullable<ReturnType<typeof teamAvailability>>
+
+const GROUP_NAME = { wr: 'WR', te: 'TE', rb: 'RB', ol: 'OL', db: 'Secondary', front: 'Front seven' }
+
+function AvailTeam({ team, list }: { team: string; list: AvailList }) {
+  const doubts = list.filter((p) => p.p < 0.9).sort((a, b) => a.p - b.p || b.share - a.share)
+  const groups = (['wr', 'te', 'rb', 'ol', 'db', 'front'] as const).map((g) => {
+    const ps = list.filter((p) => p.group === g)
+    const tot = ps.reduce((a, p) => a + p.share, 0)
+    const miss = tot ? ps.reduce((a, p) => a + p.share * (1 - p.p), 0) / tot : 0
+    return { g, miss }
+  })
+  return (
+    <div className="cm-avail-team">
+      <div className="cm-avail-head">
+        <TeamLogo team={team} size={18} /> <b>{team}</b>
+        <span className="muted small">
+          {groups
+            .filter((x) => x.miss >= 0.05)
+            .map((x) => `${GROUP_NAME[x.g]} −${pct(x.miss)}`)
+            .join(' · ') || 'Everyone expected to play'}
+        </span>
+      </div>
+      {doubts.length > 0 && (
+        <ul className="cm-avail-list">
+          {doubts.map((p) => (
+            <li key={p.name}>
+              <span className={`cm-avail-p ${p.p < 0.3 ? 'out' : p.p < 0.8 ? 'q' : ''}`}>{pct(p.p)}</span>
+              <span>
+                {p.name} <span className="muted">{p.pos}</span>
+              </span>
+              <span className="muted small">
+                {p.status ?? (p.missedLast ? 'missed last game' : '')} · usually {pct(p.share)} of snaps
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <details className="small">
+        <summary className="muted">All {list.length} regulars</summary>
+        <div className="cm-avail-all">
+          {list
+            .slice()
+            .sort((a, b) => b.share - a.share)
+            .map((p) => `${p.short} ${p.pos} ${pct(p.p)}${p.seen ? ' ✓' : ''}`)
+            .join(' · ')}
+        </div>
+      </details>
+    </div>
+  )
+}
+
+/** Carry/target shares, scaled by each player's chance to play this game. */
+function adjusted(list: { name: string; share: number }[], avail: AvailList | null | undefined) {
+  if (!avail) return list.map((r) => ({ ...r, p: 1 }))
+  const rows = list.map((r) => ({ ...r, p: avail.find((a) => a.short === r.name)?.p ?? 1 }))
+  return rows.map((r) => ({ ...r, share: r.share * r.p }))
+}
+
+function Pattern({ team, avail }: { team: string; avail?: AvailList | null }) {
   const t = PLAY_CALLING.teams[team]
   if (!t) return null
+  const people = (list: { name: string; share: number }[]) =>
+    adjusted(list, avail)
+      .map((r) => `${r.name} ${pct(r.share)}${r.p < 0.9 ? ` (${pct(r.p)} to play)` : ''}`)
+      .join(' · ')
   const sign = (x: number) => `${x > 0 ? '+' : ''}${Math.round(x * 100)}`
   return (
     <div className="cm-block">
@@ -178,13 +250,13 @@ function Pattern({ team }: { team: string }) {
         {t.rushers.length > 0 && (
           <div>
             <span className="muted small">Carries (last 6 wks): </span>
-            {t.rushers.map((r) => `${r.name} ${pct(r.share)}`).join(' · ')}
+            {people(t.rushers)}
           </div>
         )}
         {t.targets.length > 0 && (
           <div>
             <span className="muted small">Targets: </span>
-            {t.targets.map((r) => `${r.name} ${pct(r.share)}`).join(' · ')}
+            {people(t.targets)}
           </div>
         )}
       </div>
@@ -219,8 +291,12 @@ function CriticalList({ graded, limit }: { graded: GradedPlay[]; limit: number }
 }
 const groupOfCall = (c: CallType): CallGroup => (c === 'passShort' || c === 'passDeep' ? 'pass' : c)
 
-const bt = PLAY_MODEL.backtest
-const SOURCE_NOTE = `Predictions come from models trained on ${PLAY_MODEL.plays.toLocaleString()} NFL plays (nflverse play-by-play ${PLAY_MODEL.trainedOn}): go-for-it/punt/kick on 4th down, pass vs run and deep vs short on every down. They weigh down, distance, field position and kicking range, score, clock and win probability, the pregame line and wind; each offense’s ${PLAY_CALLING.teamSeason} calling pattern (pass rate over expected, deep shots, 4th-down aggressiveness) and what’s been working for it (EPA per pass and per run); the defense’s weak spot; the QB in the game and how he’s played, including backups; and how pass-heavy this game has been. Tested on ${bt.season} weeks ${bt.weeks} without seeing them: ${pct(bt.acc)} of calls right (${pct(bt.fourthAcc)} on 4th down), vs ${pct(bt.oldAcc)} (${pct(bt.oldFourthAcc)}) for the situation table alone. Live situation and plays from ESPN. A model, not inside information.`
+function sourceNote(m: PlayModelData | null) {
+  if (!m)
+    return `Predictions from what NFL offenses called in the same situation (nflverse play-by-play ${PLAY_CALLING.seasons[0]}–${PLAY_CALLING.seasons[1]}) and this offense’s tendencies; the trained models are still loading.`
+  const bt = m.backtest
+  return `Predictions come from gradient-boosted decision trees trained on ${m.plays.toLocaleString()} NFL plays (nflverse play-by-play ${m.trainedOn}): go-for-it/punt/kick on 4th down, pass vs run and deep vs short on every down. They weigh down, distance, field position and kicking range, score, clock and win probability, the pregame line and wind; each offense’s ${PLAY_CALLING.teamSeason} calling pattern (pass rate over expected, deep shots, 4th-down aggressiveness) and what’s been working for it (EPA per pass and per run); the defense’s weak spot; the QB in the game and how he’s played, including backups; which regulars are likely out (injury report and snap counts); and how pass-heavy this game has been. Tested on ${bt.season} weeks ${bt.weeks} without seeing them: ${pct(bt.acc)} of calls right (${pct(bt.fourthAcc)} on 4th down), vs ${pct(bt.oldAcc)} (${pct(bt.oldFourthAcc)}) for the situation table alone. Live situation and plays from ESPN. A model, not inside information.`
+}
 
 /** Condensed box for the game details: next call, record and recent critical plays. */
 export function CoachesMindBox({ game, drives, ours, onOpen }: { game: LiveGame; drives: Drive[]; ours?: Game; onOpen: () => void }) {
@@ -271,8 +347,10 @@ export function CoachesMindFull({
   homeWinProb: number | null
   onClose: () => void
 }) {
-  const { graded, next } = useMind(game, drives, ours)
+  const { graded, next, model, ids } = useMind(game, drives, ours)
   const offense = next?.offense ?? graded.at(-1)?.offense ?? game.away.team
+  const other = offense === game.home.team ? game.away.team : game.home.team
+  const avail = { [offense]: teamAvailability(model, offense, ids), [other]: teamAvailability(model, other, ids) }
   return (
     <div className="cm-full">
       <div className="cm-full-head">
@@ -323,9 +401,22 @@ export function CoachesMindFull({
       )}
 
       <section className="panel">
-        <Pattern team={offense} />
-        <Pattern team={offense === game.home.team ? game.away.team : game.home.team} />
+        <Pattern team={offense} avail={avail[offense]} />
+        <Pattern team={other} avail={avail[other]} />
       </section>
+
+      {(avail[offense] || avail[other]) && (
+        <section className="panel">
+          <div className="cm-head">Who’s playing</div>
+          <p className="muted small">
+            Regulars from recent snap counts and their chance to play, from the injury report: in past seasons, regulars listed Questionable
+            played {pct(model!.availability!.pPlay.Questionable)} of the time, Doubtful {pct(model!.availability!.pPlay.Doubtful)}, and ones
+            not listed who missed the last game {pct(model!.availability!.pPlay.missedLast)}. Anyone who shows up in this game’s plays
+            counts as playing.
+          </p>
+          <div className="cm-avail">{[offense, other].map((t) => avail[t] && <AvailTeam key={t} team={t} list={avail[t]!} />)}</div>
+        </section>
+      )}
 
       <section className="panel">
         <div className="cm-head">Prediction record this game</div>
@@ -333,7 +424,7 @@ export function CoachesMindFull({
         <CriticalList graded={graded} limit={12} />
       </section>
 
-      <p className="muted small cm-source">{SOURCE_NOTE}</p>
+      <p className="muted small cm-source">{sourceNote(model)}</p>
     </div>
   )
 }

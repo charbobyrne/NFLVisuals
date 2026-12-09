@@ -26,6 +26,7 @@ import { buildHistory } from './build/history.ts'
 import { buildInjuries, keyPlayers } from './build/injuries.ts'
 import { buildInjuryHistory } from './build/injuryHistory.ts'
 import { buildPlayCalling, fetchPlays } from './build/playCalling.ts'
+import { buildAvailability, fetchAvailabilityData } from './build/availability.ts'
 import { buildPlayModel } from './build/playModel.ts'
 import { buildLeaders } from './build/leaders.ts'
 import { buildTeamStats } from './build/teamStats.ts'
@@ -147,7 +148,9 @@ async function main() {
     await write('playcalling.json', pc)
     log(`play calling: ${Object.keys(pc.league).length} situations, ${Object.keys(pc.teams).length} teams (through week ${pc.throughWeek})`)
     const t = Date.now()
-    const pm = buildPlayModel(seasons, plays, pc, statsYear)
+    const avail = buildAvailability(seasons, await fetchAvailabilityData(seasons))
+    log(`availability: chance to play by status ${JSON.stringify(avail.availability.pPlay)}`)
+    const pm = buildPlayModel(seasons, plays, pc, statsYear, avail)
     await write('playmodel.json', pm)
     const b = pm.backtest
     log(

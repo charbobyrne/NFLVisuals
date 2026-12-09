@@ -4,14 +4,29 @@
 // scores those predictions against every play already run in the game.
 
 import playCallingJson from '../data/generated/playcalling.json'
-import playModelJson from '../data/generated/playmodel.json'
+import { useEffect, useState } from 'react'
 import { groupOf, predictCall, type CallExtras, type CallType, type Prediction } from './callModel'
 import type { Drive, LiveGame, Play, PlaySpot } from './espnLive'
-import type { PlayModelData } from './playModel'
+import { playChance, type Missing, type PlayModelData } from './playModel'
 import type { PlayCallingData, Situation } from './playCallingTypes'
 
 export const PLAY_CALLING = playCallingJson as unknown as PlayCallingData
-export const PLAY_MODEL = playModelJson as unknown as PlayModelData
+
+// The trained models are a few hundred KB, so they load on their own when Coaches
+// Mind is first used; until then predictions come from the situation table.
+let loadedModel: PlayModelData | null = null
+let loading: Promise<PlayModelData> | null = null
+function loadPlayModel() {
+  loading ??= import('../data/generated/playmodel.json').then((m) => (loadedModel = m.default as unknown as PlayModelData))
+  return loading
+}
+export function usePlayModel(): PlayModelData | null {
+  const [m, setM] = useState(loadedModel)
+  useEffect(() => {
+    if (!m) void loadPlayModel().then(setM)
+  }, [m])
+  return m
+}
 export { CALL_LABEL, GROUP_LABEL, groupOf, type CallGroup, type CallType, type Prediction } from './callModel'
 
 // ---------- reading ESPN plays ----------
@@ -46,6 +61,36 @@ export interface GameIds {
   spread?: number
   /** Wind in mph at kickoff (0 indoors), null if unknown. */
   wind?: number | null
+  /** nflverse week of the game (for the injury report). */
+  week?: number
+  /** All play text so far, to tell who has shown up in the game. */
+  seen?: string
+}
+
+/** Each regular's chance to play this game, if the availability data covers it. */
+export function teamAvailability(model: PlayModelData | null, team: string, ids: GameIds) {
+  const av = model?.availability
+  const t = av?.teams[team]
+  if (!av || !t || ids.week == null || t.week !== ids.week) return null
+  return t.players.map((pl) => {
+    // "C.Lamb" anywhere in the play text (not "C.Lambert").
+    const at = ids.seen ? ids.seen.indexOf(pl.short) : -1
+    const seen = at >= 0 && !/[A-Za-z]/.test(ids.seen![at + pl.short.length] ?? '')
+    return { ...pl, seen, p: playChance(pl, av.pPlay, seen) }
+  })
+}
+
+function missingFor(model: PlayModelData | null, team: string, ids: GameIds): Missing | undefined {
+  const list = teamAvailability(model, team, ids)
+  if (!list) return undefined
+  const out: Missing = { wr: 0, te: 0, rb: 0, ol: 0, db: 0, front: 0 }
+  const tot: Missing = { wr: 0, te: 0, rb: 0, ol: 0, db: 0, front: 0 }
+  for (const pl of list) {
+    out[pl.group] += pl.share * (1 - pl.p)
+    tot[pl.group] += pl.share
+  }
+  for (const g of Object.keys(out) as (keyof Missing)[]) out[g] = tot[g] ? out[g] / tot[g] : 0
+  return out
 }
 
 const pctTxt = (x: number) => `${Math.round(x * 100)}%`
@@ -62,7 +107,7 @@ export interface GameState {
   oe: Map<string, { s: number; n: number }>
 }
 
-function extrasFor(offense: string, ids: GameIds, st: GameState): CallExtras {
+function extrasFor(offense: string, ids: GameIds, st: GameState, model: PlayModelData | null): CallExtras {
   const g = st.oe.get(offense) ?? { s: 0, n: 0 }
   const homeOff = offense === ids.home
   return {
@@ -71,11 +116,13 @@ function extrasFor(offense: string, ids: GameIds, st: GameState): CallExtras {
     wind: ids.wind ?? null,
     passer: st.passer.get(offense) ?? null,
     gameOe: g.s / (g.n + 12),
+    missOff: missingFor(model, offense, ids),
+    missDef: missingFor(model, homeOff ? ids.away : ids.home, ids),
   }
 }
 
-const predict = (s: Situation, offense: string, ids: GameIds, st: GameState) =>
-  predictCall(s, offense, PLAY_CALLING, PLAY_MODEL, extrasFor(offense, ids, st))
+const predict = (s: Situation, offense: string, ids: GameIds, st: GameState, model: PlayModelData | null) =>
+  predictCall(s, offense, PLAY_CALLING, model, extrasFor(offense, ids, st, model))
 
 /** Turn an ESPN spot into a situation. Scores are before the snap. */
 export function situationAt(spotAt: PlaySpot, period: number, clock: string, awayScore: number, homeScore: number, ids: GameIds) {
@@ -115,7 +162,7 @@ export function criticalWhy(s: Situation): string | null {
 }
 
 /** Grade the model on every play already run in the game. */
-export function gradeGame(drives: Drive[], ids: GameIds): { graded: GradedPlay[]; state: GameState } {
+export function gradeGame(drives: Drive[], ids: GameIds, model: PlayModelData | null): { graded: GradedPlay[]; state: GameState } {
   const out: GradedPlay[] = []
   const state: GameState = { passer: new Map(), oe: new Map() }
   let away = 0
@@ -125,7 +172,7 @@ export function gradeGame(drives: Drive[], ids: GameIds): { graded: GradedPlay[]
       const actual = actualCall(pl)
       if (actual && pl.start) {
         const { s, offense } = situationAt(pl.start, pl.period, pl.clock, away, home, ids)
-        const pred = predict(s, offense, ids, state)
+        const pred = predict(s, offense, ids, state, model)
         const why = criticalWhy(s)
         out.push({ play: pl, offense, s, pred, actual, correct: pred.topGroup === groupOf(actual), critical: !!why, why: why ?? '' })
         // This game so far: who's at QB, and how pass-heavy vs what the model expected.
@@ -154,13 +201,13 @@ export interface NextUp {
 }
 
 /** The situation for the next snap: where the last play ended. */
-export function nextSnap(drives: Drive[], game: LiveGame, ids: GameIds, state: GameState): NextUp | null {
+export function nextSnap(drives: Drive[], game: LiveGame, ids: GameIds, state: GameState, model: PlayModelData | null): NextUp | null {
   if (game.state !== 'in') return null
   const plays = drives.flatMap((d) => d.plays)
   const last = [...plays].reverse().find((p) => p.end)
   if (!last?.end) return null
   const { s, offense, defense } = situationAt(last.end, game.period, game.clock, game.away.score, game.home.score, ids)
-  return { s, offense, defense, spotText: last.end.text, pred: predict(s, offense, ids, state) }
+  return { s, offense, defense, spotText: last.end.text, pred: predict(s, offense, ids, state, model) }
 }
 
 /** Plain-English "what has to happen next" for the offense. */
