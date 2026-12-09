@@ -8,6 +8,7 @@ import {
   CALL_LABEL,
   GROUP_LABEL,
   PLAY_CALLING,
+  PLAY_MODEL,
   gradeGame,
   needs,
   nextSnap,
@@ -17,18 +18,33 @@ import {
   type GradedPlay,
   type NextUp,
 } from '../lib/coachesMind'
+import { GAME_WEATHER } from '../data/context'
 import type { Drive, LiveGame } from '../lib/espnLive'
+import type { Game } from '../types'
 import { TeamLogo } from './TeamLogo'
 
 const pct = (x: number) => `${Math.round(x * 100)}%`
 const CALL_ORDER: CallType[] = ['run', 'passShort', 'passDeep', 'punt', 'fg', 'kneel', 'spike']
 
-function useMind(game: LiveGame, drives: Drive[]) {
-  const ids: GameIds = { away: game.away.team, home: game.home.team, awayEspn: game.away.espnId, homeEspn: game.home.espnId }
-  const graded = useMemo(() => gradeGame(drives, ids), [drives, ids.away, ids.home]) // eslint-disable-line react-hooks/exhaustive-deps
-  const next = useMemo(() => nextSnap(drives, game, ids), [drives, game]) // eslint-disable-line react-hooks/exhaustive-deps
+function useMind(game: LiveGame, drives: Drive[], ours?: Game) {
+  // The pregame line and the wind feed the trained models (wind is only known after the game, or 0 indoors).
+  const wind = game.indoor ? 0 : ours ? (GAME_WEATHER.games[ours.id]?.wind ?? null) : null
+  const ids: GameIds = {
+    away: game.away.team,
+    home: game.home.team,
+    awayEspn: game.away.espnId,
+    homeEspn: game.home.espnId,
+    spread: ours?.spread ?? 0,
+    wind,
+  }
+  const { graded, state } = useMemo(() => gradeGame(drives, ids), [drives, ids.away, ids.home, ids.spread, ids.wind]) // eslint-disable-line react-hooks/exhaustive-deps
+  const next = useMemo(() => nextSnap(drives, game, ids, state), [drives, game, state]) // eslint-disable-line react-hooks/exhaustive-deps
   return { graded, next }
 }
+
+/** The second most likely call group, for "· Run 30%". */
+const runnerUp = (groups: Record<CallGroup, number>, top: CallGroup) =>
+  (Object.entries(groups) as [CallGroup, number][]).filter(([g]) => g !== top).sort((a, b) => b[1] - a[1])[0]
 
 function Record({ graded }: { graded: GradedPlay[] }) {
   if (!graded.length) return <span className="muted small">No plays to grade yet.</span>
@@ -203,11 +219,13 @@ function CriticalList({ graded, limit }: { graded: GradedPlay[]; limit: number }
 }
 const groupOfCall = (c: CallType): CallGroup => (c === 'passShort' || c === 'passDeep' ? 'pass' : c)
 
-const SOURCE_NOTE = `Predictions blend what NFL offenses called in the same situation (down, distance, field position, score and clock; nflverse play-by-play ${PLAY_CALLING.seasons[0]}–${PLAY_CALLING.seasons[1]}) with this offense’s ${PLAY_CALLING.teamSeason} tendencies through Week ${PLAY_CALLING.throughWeek}. Live situation and plays from ESPN. A model, not inside information.`
+const bt = PLAY_MODEL.backtest
+const SOURCE_NOTE = `Predictions come from models trained on ${PLAY_MODEL.plays.toLocaleString()} NFL plays (nflverse play-by-play ${PLAY_MODEL.trainedOn}): go-for-it/punt/kick on 4th down, pass vs run and deep vs short on every down. They weigh down, distance, field position and kicking range, score, clock and win probability, the pregame line and wind; each offense’s ${PLAY_CALLING.teamSeason} calling pattern (pass rate over expected, deep shots, 4th-down aggressiveness) and what’s been working for it (EPA per pass and per run); the defense’s weak spot; the QB in the game and how he’s played, including backups; and how pass-heavy this game has been. Tested on ${bt.season} weeks ${bt.weeks} without seeing them: ${pct(bt.acc)} of calls right (${pct(bt.fourthAcc)} on 4th down), vs ${pct(bt.oldAcc)} (${pct(bt.oldFourthAcc)}) for the situation table alone. Live situation and plays from ESPN. A model, not inside information.`
 
 /** Condensed box for the game details: next call, record and recent critical plays. */
-export function CoachesMindBox({ game, drives, onOpen }: { game: LiveGame; drives: Drive[]; onOpen: () => void }) {
-  const { graded, next } = useMind(game, drives)
+export function CoachesMindBox({ game, drives, ours, onOpen }: { game: LiveGame; drives: Drive[]; ours?: Game; onOpen: () => void }) {
+  const { graded, next } = useMind(game, drives, ours)
+  const alt = next && runnerUp(next.pred.groups, next.pred.topGroup)
   return (
     <section className="panel cm-box">
       <div className="cm-box-head">
@@ -221,11 +239,7 @@ export function CoachesMindBox({ game, drives, onOpen }: { game: LiveGame; drive
           <TeamLogo team={next.offense} size={20} />
           <span>
             {next.spotText}: <b>{CALL_LABEL[next.pred.top]}</b> {pct(next.pred.probs[next.pred.top])}
-            <span className="muted">
-              {' '}
-              · {GROUP_LABEL[next.pred.topGroup === 'run' ? 'pass' : 'run']}{' '}
-              {pct(next.pred.groups[next.pred.topGroup === 'run' ? 'pass' : 'run'])}
-            </span>
+            <span className="muted"> · {alt && `${GROUP_LABEL[alt[0]]} ${pct(alt[1])}`}</span>
           </span>
         </div>
       ) : (
@@ -247,15 +261,17 @@ export function CoachesMindBox({ game, drives, onOpen }: { game: LiveGame; drive
 export function CoachesMindFull({
   game,
   drives,
+  ours,
   homeWinProb,
   onClose,
 }: {
   game: LiveGame
   drives: Drive[]
+  ours?: Game
   homeWinProb: number | null
   onClose: () => void
 }) {
-  const { graded, next } = useMind(game, drives)
+  const { graded, next } = useMind(game, drives, ours)
   const offense = next?.offense ?? graded.at(-1)?.offense ?? game.away.team
   return (
     <div className="cm-full">

@@ -40,9 +40,22 @@ const COLS = [
   'home_team',
   'home_coach',
   'away_coach',
+  // For the trained play model (scripts/build/playModel.ts).
+  'game_id',
+  'season',
+  'defteam',
+  'epa',
+  'xpass',
+  'wind',
+  'roof',
+  'spread_line',
+  'result',
+  'passer_player_name',
+  'qb_dropback',
+  'posteam_timeouts_remaining',
 ] as const
 type Col = (typeof COLS)[number]
-type Play = Record<Col, string>
+export type Play = Record<Col, string>
 
 /** Split one CSV line (quoted fields may contain commas; nflverse has no embedded newlines). */
 function splitLine(line: string): string[] {
@@ -89,10 +102,10 @@ export async function fetchPlays(season: number): Promise<Play[]> {
   return plays
 }
 
-type Call = keyof Omit<CallCounts, 'n' | 'conv'>
+export type Call = keyof Omit<CallCounts, 'n' | 'conv'>
 
 /** What was called, or null for plays that don't count (penalties, kickoffs, 2-pt tries). */
-function callOf(p: Play): Call | null {
+export function callOf(p: Play): Call | null {
   if (p.two_point_attempt === '1' || !p.down) return null
   switch (p.play_type) {
     case 'qb_kneel':

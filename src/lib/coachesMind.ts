@@ -1,174 +1,18 @@
 // Coaches Mind: predicts the next play call from the situation, what NFL
-// offenses call in that situation (nflverse play-by-play, last two seasons),
-// and this offense's own calling pattern this season. Also scores those
-// predictions against every play already run in the game.
+// offenses call in that situation (nflverse play-by-play), this offense's own
+// calling pattern, and models trained on recent seasons (playModel.ts). Also
+// scores those predictions against every play already run in the game.
 
 import playCallingJson from '../data/generated/playcalling.json'
+import playModelJson from '../data/generated/playmodel.json'
+import { groupOf, predictCall, type CallExtras, type CallType, type Prediction } from './callModel'
 import type { Drive, LiveGame, Play, PlaySpot } from './espnLive'
-import { bucketKey, type CallCounts, type Dir, type PlayCallingData, type Situation, type TeamTendency } from './playCallingTypes'
+import type { PlayModelData } from './playModel'
+import type { PlayCallingData, Situation } from './playCallingTypes'
 
 export const PLAY_CALLING = playCallingJson as unknown as PlayCallingData
-
-export type CallType = 'run' | 'passShort' | 'passDeep' | 'punt' | 'fg' | 'kneel' | 'spike'
-/** What we grade a prediction on: run vs pass vs kick vs clock play. */
-export type CallGroup = 'run' | 'pass' | 'punt' | 'fg' | 'kneel' | 'spike'
-
-export const CALL_LABEL: Record<CallType, string> = {
-  run: 'Run',
-  passShort: 'Short pass',
-  passDeep: 'Deep pass',
-  punt: 'Punt',
-  fg: 'Field goal',
-  kneel: 'Kneel',
-  spike: 'Spike',
-}
-export const GROUP_LABEL: Record<CallGroup, string> = {
-  run: 'Run',
-  pass: 'Pass',
-  punt: 'Punt',
-  fg: 'Field goal',
-  kneel: 'Kneel',
-  spike: 'Spike',
-}
-export const groupOf = (c: CallType): CallGroup => (c === 'passShort' || c === 'passDeep' ? 'pass' : c)
-
-export interface Prediction {
-  probs: Record<CallType, number>
-  groups: Record<CallGroup, number>
-  top: CallType
-  topGroup: CallGroup
-  runDir: Dir
-  passDir: Dir
-  convRate: number | null // how often NFL offenses pick up the first down here
-  sample: number // league plays behind the estimate
-  team: TeamTendency | undefined
-  reasons: string[]
-}
-
-const clamp = (x: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, x))
-const pctTxt = (x: number) => `${Math.round(x * 100)}%`
-
-function leagueCounts(s: Situation): CallCounts {
-  for (const level of [0, 1, 2] as const) {
-    const c = PLAY_CALLING.league[bucketKey(s, level)]
-    if (c && c.n >= 40) return c
-  }
-  return (
-    PLAY_CALLING.league[bucketKey(s, 2)] ?? {
-      n: 0,
-      run: 1,
-      passShort: 1,
-      passDeep: 0,
-      passOther: 0,
-      punt: 0,
-      fg: 0,
-      kneel: 0,
-      spike: 0,
-      conv: 0,
-    }
-  )
-}
-
-export function predict(s: Situation, offense: string): Prediction {
-  const c = leagueCounts(s)
-  const team = PLAY_CALLING.teams[offense]
-  const reasons: string[] = []
-
-  // League base rates. Uncharted dropbacks (sacks, scrambles) are split like the charted passes.
-  const charted = c.passShort + c.passDeep || 1
-  const base: Record<CallType, number> = {
-    run: c.run,
-    passShort: c.passShort + (c.passOther * c.passShort) / charted,
-    passDeep: c.passDeep + (c.passOther * c.passDeep) / charted,
-    punt: c.punt,
-    fg: c.fg,
-    kneel: c.kneel,
-    spike: c.spike,
-  }
-  const total = Object.values(base).reduce((a, b) => a + b, 0) || 1
-  const p = Object.fromEntries(Object.entries(base).map(([k, v]) => [k, v / total])) as Record<CallType, number>
-
-  const leaguePass = p.passShort + p.passDeep
-  const goMass = p.run + leaguePass
-  reasons.push(
-    `NFL offenses here: ${pctTxt(leaguePass / (goMass || 1))} pass, ${pctTxt(p.run / (goMass || 1))} run (${c.n.toLocaleString()} plays)`,
-  )
-
-  if (team) {
-    // 4th down: scale going for it by this team's aggressiveness.
-    if (s.down === 4 && team.fourthGoRate != null && team.fourthAttempts >= 6 && s.distance <= 3 && s.yardsToEndzone <= 60) {
-      const ratio = clamp(team.fourthGoRate / (PLAY_CALLING.leagueShortFourthGoRate || 0.5), 0.5, 1.6)
-      const kick = p.punt + p.fg
-      const go = clamp(goMass * ratio, 0, 0.97)
-      const scale = go / (goMass || 1)
-      p.run *= scale
-      p.passShort *= scale
-      p.passDeep *= scale
-      const kickScale = kick ? (1 - go - p.kneel - p.spike) / kick : 0
-      p.punt *= kickScale
-      p.fg *= kickScale
-      reasons.push(
-        `${offense} go for it on short 4th downs ${pctTxt(team.fourthGoRate)} of the time (NFL ${pctTxt(PLAY_CALLING.leagueShortFourthGoRate)})`,
-      )
-    }
-    // Pass vs run: shift by the team's pass rate over expected on this down.
-    const proe = clamp(team.proeByDown[s.down - 1] ?? team.proe, -0.15, 0.15)
-    const mass = p.run + p.passShort + p.passDeep
-    if (mass > 0) {
-      const passShare = clamp((p.passShort + p.passDeep) / mass + proe, 0.03, 0.97)
-      const deepShare = clamp(
-        (p.passDeep / (p.passShort + p.passDeep || 1)) * (team.deepRate / (PLAY_CALLING.leagueDeepRate || 0.18)),
-        0.02,
-        0.6,
-      )
-      p.run = mass * (1 - passShare)
-      p.passDeep = mass * passShare * deepShare
-      p.passShort = mass * passShare * (1 - deepShare)
-    }
-    if (Math.abs(proe) >= 0.02)
-      reasons.push(
-        `${team.coach || offense} ${proe > 0 ? 'passes' : 'runs'} more than expected on ${ordinalDown(s.down)} down (${proe > 0 ? '+' : ''}${Math.round(proe * 100)} pts)`,
-      )
-    if (team.deepRate)
-      reasons.push(`${offense} throw deep on ${pctTxt(team.deepRate)} of passes (NFL ${pctTxt(PLAY_CALLING.leagueDeepRate)})`)
-  }
-
-  // Victory formation: leading late with few enough seconds that kneeling on every
-  // remaining down (~40s each) runs out the clock.
-  const downsLeft = 4 - Math.min(4, Math.max(1, s.down)) + 1
-  if (s.qtr >= 4 && s.scoreDiff > 0 && s.gameSecs <= downsLeft * 40) {
-    const others = 1 - p.kneel
-    const keep = 0.08 / (others || 1)
-    for (const k of Object.keys(p) as CallType[]) if (k !== 'kneel') p[k] *= keep
-    p.kneel = 0.92
-    reasons.unshift(`Leading with ${s.gameSecs}s left: ${downsLeft} kneel${downsLeft > 1 ? 's' : ''} can run out the clock`)
-  }
-
-  const groups: Record<CallGroup, number> = {
-    run: p.run,
-    pass: p.passShort + p.passDeep,
-    punt: p.punt,
-    fg: p.fg,
-    kneel: p.kneel,
-    spike: p.spike,
-  }
-  const top = (Object.entries(p) as [CallType, number][]).sort((a, b) => b[1] - a[1])[0][0]
-  const topGroup = (Object.entries(groups) as [CallGroup, number][]).sort((a, b) => b[1] - a[1])[0][0]
-  return {
-    probs: p,
-    groups,
-    top,
-    topGroup,
-    runDir: team?.runDir ?? { left: 0.33, middle: 0.34, right: 0.33 },
-    passDir: team?.passDir ?? { left: 0.36, middle: 0.28, right: 0.36 },
-    convRate: s.down >= 3 && c.n ? c.conv / c.n : null,
-    sample: c.n,
-    team,
-    reasons,
-  }
-}
-
-const ordinalDown = (d: number) => ['1st', '2nd', '3rd', '4th'][d - 1] ?? `${d}th`
+export const PLAY_MODEL = playModelJson as unknown as PlayModelData
+export { CALL_LABEL, GROUP_LABEL, groupOf, type CallGroup, type CallType, type Prediction } from './callModel'
 
 // ---------- reading ESPN plays ----------
 
@@ -198,7 +42,40 @@ export interface GameIds {
   home: string
   awayEspn: string
   homeEspn: string
+  /** nflverse pregame spread, positive = home favored (0 if unknown). */
+  spread?: number
+  /** Wind in mph at kickoff (0 indoors), null if unknown. */
+  wind?: number | null
 }
+
+const pctTxt = (x: number) => `${Math.round(x * 100)}%`
+
+/** The QB on a play, in nflverse's short form ("J.Hurts"), from ESPN's play text. */
+export function passerOf(text: string): string | null {
+  const m = text.match(/\b([A-Z]\.\s?[A-Z][A-Za-z'-]+)\s+(?:pass|sacked|scrambles|spiked|kneels)/)
+  return m ? m[1].replace(/\.\s+/, '.') : null
+}
+
+/** What the models know about the game so far, per offense. */
+export interface GameState {
+  passer: Map<string, string>
+  oe: Map<string, { s: number; n: number }>
+}
+
+function extrasFor(offense: string, ids: GameIds, st: GameState): CallExtras {
+  const g = st.oe.get(offense) ?? { s: 0, n: 0 }
+  const homeOff = offense === ids.home
+  return {
+    defense: homeOff ? ids.away : ids.home,
+    spread: (homeOff ? 1 : -1) * (ids.spread ?? 0),
+    wind: ids.wind ?? null,
+    passer: st.passer.get(offense) ?? null,
+    gameOe: g.s / (g.n + 12),
+  }
+}
+
+const predict = (s: Situation, offense: string, ids: GameIds, st: GameState) =>
+  predictCall(s, offense, PLAY_CALLING, PLAY_MODEL, extrasFor(offense, ids, st))
 
 /** Turn an ESPN spot into a situation. Scores are before the snap. */
 export function situationAt(spotAt: PlaySpot, period: number, clock: string, awayScore: number, homeScore: number, ids: GameIds) {
@@ -238,8 +115,9 @@ export function criticalWhy(s: Situation): string | null {
 }
 
 /** Grade the model on every play already run in the game. */
-export function gradeGame(drives: Drive[], ids: GameIds): GradedPlay[] {
+export function gradeGame(drives: Drive[], ids: GameIds): { graded: GradedPlay[]; state: GameState } {
   const out: GradedPlay[] = []
+  const state: GameState = { passer: new Map(), oe: new Map() }
   let away = 0
   let home = 0
   for (const d of drives) {
@@ -247,15 +125,24 @@ export function gradeGame(drives: Drive[], ids: GameIds): GradedPlay[] {
       const actual = actualCall(pl)
       if (actual && pl.start) {
         const { s, offense } = situationAt(pl.start, pl.period, pl.clock, away, home, ids)
-        const pred = predict(s, offense)
+        const pred = predict(s, offense, ids, state)
         const why = criticalWhy(s)
         out.push({ play: pl, offense, s, pred, actual, correct: pred.topGroup === groupOf(actual), critical: !!why, why: why ?? '' })
+        // This game so far: who's at QB, and how pass-heavy vs what the model expected.
+        const qb = passerOf(pl.text)
+        if (qb) state.passer.set(offense, qb)
+        const g = groupOf(actual)
+        if (g === 'run' || g === 'pass') {
+          const exp = pred.groups.pass / (pred.groups.pass + pred.groups.run || 1)
+          const o = state.oe.get(offense) ?? { s: 0, n: 0 }
+          state.oe.set(offense, { s: o.s + (g === 'pass' ? 1 : 0) - exp, n: o.n + 1 })
+        }
       }
       away = pl.awayScore
       home = pl.homeScore
     }
   }
-  return out
+  return { graded: out, state }
 }
 
 export interface NextUp {
@@ -267,13 +154,13 @@ export interface NextUp {
 }
 
 /** The situation for the next snap: where the last play ended. */
-export function nextSnap(drives: Drive[], game: LiveGame, ids: GameIds): NextUp | null {
+export function nextSnap(drives: Drive[], game: LiveGame, ids: GameIds, state: GameState): NextUp | null {
   if (game.state !== 'in') return null
   const plays = drives.flatMap((d) => d.plays)
   const last = [...plays].reverse().find((p) => p.end)
   if (!last?.end) return null
   const { s, offense, defense } = situationAt(last.end, game.period, game.clock, game.away.score, game.home.score, ids)
-  return { s, offense, defense, spotText: last.end.text, pred: predict(s, offense) }
+  return { s, offense, defense, spotText: last.end.text, pred: predict(s, offense, ids, state) }
 }
 
 /** Plain-English "what has to happen next" for the offense. */

@@ -482,7 +482,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
   if (mind && s) {
     return (
       <div className="gd-detail">
-        <CoachesMindFull game={game} drives={allDrives} homeWinProb={game.homeWinProb} onClose={() => setMind(false)} />
+        <CoachesMindFull game={game} drives={allDrives} ours={ours} homeWinProb={game.homeWinProb} onClose={() => setMind(false)} />
       </div>
     )
   }
@@ -598,7 +598,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
           <Pregame game={game} />
         </section>
       )}
-      {s && game.state === 'pre' && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
+      {s && game.state === 'pre' && <CoachesMindBox game={game} drives={allDrives} ours={ours} onOpen={openMind} />}
 
       {s && game.state !== 'pre' && (
         <div className="gd-grid">
@@ -607,7 +607,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
             <WinProbChart data={s.winProb} game={game} />
           </section>
           {/* Live: right under win probability on phones, full width below the first row on desktop. Final: the last box. */}
-          {game.state === 'in' && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
+          {game.state === 'in' && <CoachesMindBox game={game} drives={allDrives} ours={ours} onOpen={openMind} />}
           <section className="panel gd-drive-panel">
             <div className="round-title">{game.state === 'in' ? 'Current drive' : 'Final drive'}</div>
             {s.currentDrive && game.state === 'in' && (
@@ -638,7 +638,7 @@ function GameDetail({ game, ours, pick, now }: { game: LiveGame; ours?: Game; pi
             <div className="round-title">Box score</div>
             <BoxScore s={s} game={game} />
           </section>
-          {game.state === 'post' && <CoachesMindBox game={game} drives={allDrives} onOpen={openMind} />}
+          {game.state === 'post' && <CoachesMindBox game={game} drives={allDrives} ours={ours} onOpen={openMind} />}
         </div>
       )}
       <div className="muted small gd-detail-foot">
