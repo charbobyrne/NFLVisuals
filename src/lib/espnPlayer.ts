@@ -1,6 +1,8 @@
 // One player's live injury status and latest news from ESPN's public APIs
 // (keyless, CORS-enabled). Ids are ESPN athlete ids, as in fantasy.json.
 
+import { safeUrl } from './safeUrl.ts'
+
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw ESPN JSON */
 type Json = any
 
@@ -51,7 +53,7 @@ export async function fetchPlayerNews(id: number, signal?: AbortSignal): Promise
       id: String(n.id ?? n.dataSourceIdentifier ?? n.published),
       published: n.published ?? n.lastModified ?? '',
       text: n.story && n.story.length < 600 && !/<[a-z]/i.test(n.story) ? n.story : (n.headline ?? n.description ?? ''),
-      link: n.links?.web?.href ?? null,
+      link: safeUrl(n.links?.web?.href) ?? null,
     }))
     .filter((n: PlayerNews) => n.text)
 }

@@ -2,6 +2,8 @@
 // fantasy clips), sorted into categories for the Fantasy tab's news roundup.
 // Used by the build script (bundled fallback) and live in the browser.
 
+import { safeUrl } from './safeUrl.ts'
+
 const NEWS_URL = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl/news?limit=50'
 
 /** ESPN abbreviations that differ from nflverse. */
@@ -24,23 +26,21 @@ export interface NewsItem {
 
 /* eslint-disable @typescript-eslint/no-explicit-any -- raw ESPN JSON */
 export function parseNews(j: any): NewsItem[] {
-  return (j.articles ?? []).map(
-    (a: any): NewsItem => ({
-      id: String(a.id ?? a.headline),
-      headline: a.headline ?? '',
-      description: String(a.description ?? '').replace(/^\s*[—–-]\s*/, ''),
-      link: a.links?.web?.href ?? '',
-      published: a.published ?? a.lastModified ?? '',
-      kind: a.type ?? 'Story',
-      image: a.images?.[0]?.url,
-      teams: (a.categories ?? [])
-        .filter((c: any) => c.type === 'team' && c.team?.abbreviation)
-        .map((c: any) => ABBR_FIX[c.team.abbreviation] ?? c.team.abbreviation),
-      tags: (a.categories ?? [])
-        .filter((c: any) => c.type !== 'team' && c.type !== 'athlete' && c.description)
-        .map((c: any) => String(c.description).toLowerCase()),
-    }),
-  )
+  return (j.articles ?? []).map((a: any): NewsItem => ({
+    id: String(a.id ?? a.headline),
+    headline: a.headline ?? '',
+    description: String(a.description ?? '').replace(/^\s*[—–-]\s*/, ''),
+    link: safeUrl(a.links?.web?.href) ?? '',
+    published: a.published ?? a.lastModified ?? '',
+    kind: a.type ?? 'Story',
+    image: safeUrl(a.images?.[0]?.url),
+    teams: (a.categories ?? [])
+      .filter((c: any) => c.type === 'team' && c.team?.abbreviation)
+      .map((c: any) => ABBR_FIX[c.team.abbreviation] ?? c.team.abbreviation),
+    tags: (a.categories ?? [])
+      .filter((c: any) => c.type !== 'team' && c.type !== 'athlete' && c.description)
+      .map((c: any) => String(c.description).toLowerCase()),
+  }))
 }
 
 export async function fetchNews(signal?: AbortSignal): Promise<NewsItem[]> {
@@ -62,9 +62,12 @@ export const CATEGORY_INFO: Record<NewsCategory, { label: string; icon: string; 
   league: { label: 'Around the league', icon: '📰', noun: ['headline', 'headlines'] },
 }
 
-const INJURY = /\binjur|\bir\b|injured reserve|\bacl\b|achilles|concussion|hamstring|ankle|knee|fractur|torn|\btear\b|sprain|surgery|carted|ruled out|exits?\b.*\bwith\b|out for (the )?(season|game|week)|day-to-day|questionable|inactive/i
-const TOP_PLAYS = /top\s*(10|ten)\b|top plays|best plays|plays? of the (week|day|game)|\bwow\b|one-hand|circus catch|incredible|unbelievable|must-see|sc top/i
-const BIG_GAME = /\b\d{3}\s*(-|\s)?(yard|yds)|\b[3-9]\s*(td|touchdown)s?\b|\b[3-9] td passes|career[- ]high|franchise record|nfl record|leading scorers|1,000 yards|hat trick|\b[4-9](\.\d)? sacks/i
+const INJURY =
+  /\binjur|\bir\b|injured reserve|\bacl\b|achilles|concussion|hamstring|ankle|knee|fractur|torn|\btear\b|sprain|surgery|carted|ruled out|exits?\b.*\bwith\b|out for (the )?(season|game|week)|day-to-day|questionable|inactive/i
+const TOP_PLAYS =
+  /top\s*(10|ten)\b|top plays|best plays|plays? of the (week|day|game)|\bwow\b|one-hand|circus catch|incredible|unbelievable|must-see|sc top/i
+const BIG_GAME =
+  /\b\d{3}\s*(-|\s)?(yard|yds)|\b[3-9]\s*(td|touchdown)s?\b|\b[3-9] td passes|career[- ]high|franchise record|nfl record|leading scorers|1,000 yards|hat trick|\b[4-9](\.\d)? sacks/i
 
 /** One primary category per item (first match wins). */
 export function categorize(n: NewsItem): NewsCategory {

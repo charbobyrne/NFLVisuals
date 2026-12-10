@@ -7,6 +7,8 @@
 // Everything is normalized to nflverse team ids so it lines up with the rest
 // of the site.
 
+import { safeUrl } from './safeUrl.ts'
+
 const BASE = 'https://site.api.espn.com/apis/site/v2/sports/football/nfl'
 
 /** ESPN abbreviations that differ from nflverse. */
@@ -317,7 +319,7 @@ export function parseSummary(j: Json): GameSummary {
         category: c.displayName,
         name: c.leaders[0].athlete?.shortName ?? c.leaders[0].athlete?.displayName ?? '',
         value: c.leaders[0].displayValue,
-        img: c.leaders[0].athlete?.headshot?.href,
+        img: safeUrl(c.leaders[0].athlete?.headshot?.href),
       }))
   }
   const awayEspn = String(comp?.competitors?.find((c: Json) => c.homeAway === 'away')?.id ?? '')
@@ -367,12 +369,12 @@ export function parseSummary(j: Json): GameSummary {
       home: num(s.homeScore),
     })),
     videos: (j.videos ?? [])
-      .filter((v: Json) => v?.links?.web?.href && v.headline)
+      .filter((v: Json) => safeUrl(v?.links?.web?.href) && v.headline)
       .map((v: Json) => ({
         id: String(v.id),
         headline: String(v.headline),
         duration: num(v.duration),
-        url: String(v.links.web.href),
+        url: safeUrl(v.links.web.href)!,
         published: String(v.originalPublishDate ?? v.lastModified ?? ''),
       })),
     drives: (j.drives?.previous ?? []).map(drive),
